@@ -66,6 +66,10 @@ const days=()=>Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getD
 const dayChips=()=>`<div class="chips">${days().map((d,i)=>`<button data-day="${i}" aria-pressed="${i===cineDay}">${i===0?'Hoy':i===1?'Mañana':cap(d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'}).replace('.','').replace(',',''))}</button>`).join('')}</div>`;
 const times=(f,d)=>sessions(f,d).map(s=>`<button class="time" data-say="Entrada reservada (simulada): ${f.title}, ${s.h}" ${s.past?'disabled':''}>${s.h}</button>`).join('');
 const bindDays=again=>view.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{cineDay=+b.dataset.day;again()});
+let news=[], newsFilter='Todo';
+const CHANNEL='https://www.youtube.com/channel/UCo4rlRz_8JA1amfv1qM7a4Q';
+const newsRow=n=>`<li><a class="news" href="${esc(n.url)}" target="_blank" rel="noopener"><strong>${esc(n.title)}</strong><span>${n.type==='video'?'▶ Vídeo, ':''}${esc(n.source)}, ${new Date(n.date).toLocaleDateString('es-ES',{day:'numeric',month:'long'})}</span></a></li>`;
+const videoLink=()=>`<a class="promo" href="${CHANNEL}" target="_blank" rel="noopener"><strong>▶ Vídeos de RTV Marchena</strong><span>Abrir su canal de YouTube</span></a>`;
 const top=(title,sub='')=>`<header class="top"><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`;
 
 let filter='Todo', query='', evType='Todo';
@@ -76,6 +80,7 @@ hoy(){
   const d=new Date(), h=d.getHours(), hello=h>=6&&h<14?'Buenos días':h>=14&&h<21?'Buenas tardes':'Buenas noches';
   view.innerHTML=`<header class="hero"><div><p>${cap(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}</p><h2>${hello}, Marchena</h2></div>${skyline()}</header>
   <div class="pad">${guardPanel()}
+  ${news.length?`<section><div class="head"><h3>Noticias</h3><a href="#noticias">Ver todas</a></div><ul class="list">${news.slice(0,4).map(newsRow).join('')}</ul></section>`:''}
   <section><div class="head"><h3>Ofertas de la semana</h3><a href="#negocios">Ver negocios</a></div>
     <div class="rail">${BUSINESSES.filter(b=>b.offer).map(b=>`<a class="offer" href="#negocio/${b.id}">${img(b.offer.img,b.offer.title)}<strong>${b.offer.title}</strong><span>${b.name}</span></a>`).join('')}</div></section>
   <section><div class="head"><h3>En el cine</h3><a href="#cine">Ver cartelera</a></div>
@@ -83,6 +88,14 @@ hoy(){
   <section><div class="head"><h3>Próximos planes</h3><a href="#agenda">Ver agenda</a></div><ul class="list">${EVENTS.slice(0,3).map(eventRow).join('')}</ul></section>
   <a class="promo" href="#tarjeta"><strong>Tu tarjeta de socio</strong><span>Descuento en ${BUSINESSES.length} comercios del pueblo</span></a>
   <p class="demo">Demostración. Negocios, ofertas y eventos son inventados.</p></div>`;
+},
+noticias(){
+  const sources=['Todo',...new Set(news.map(n=>n.source))];
+  if(!sources.includes(newsFilter)) newsFilter='Todo';
+  view.innerHTML=top('Noticias','Cada titular se abre en su medio')+`<div class="pad"><a class="back-link" href="#hoy">‹ Hoy</a>
+  ${chips(sources,newsFilter,'data-n')}<ul class="list">${news.filter(n=>newsFilter==='Todo'||n.source===newsFilter).map(newsRow).join('')||'<li class="empty">No hemos podido cargar las noticias. Vuelve a intentarlo en un rato.</li>'}</ul>
+  ${news.some(n=>n.type==='video')?'':videoLink()}</div>`;
+  view.querySelectorAll('[data-n]').forEach(c=>c.onclick=()=>{newsFilter=c.dataset.n;screens.noticias()});
 },
 negocios(){
   view.innerHTML=top('Comercios del pueblo','Compra cerca y enseña tu tarjeta')+`<div class="pad">
@@ -205,11 +218,12 @@ function resumen(el,p){
 function route(){
   const [s,id]=(location.hash.slice(1)||'hoy').split('/'), name=screens[s]?s:'hoy';
   view.className=name; screens[name](id);
-  const current={negocio:'negocios',evento:'agenda',cine:'agenda',peli:'agenda'}[name]||name;
+  const current={negocio:'negocios',evento:'agenda',cine:'agenda',noticias:'hoy',peli:'agenda'}[name]||name;
   document.querySelectorAll('nav a').forEach(a=>a.dataset.k===current?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   view.scrollTop=0;scrollTo(0,0);
 }
 view.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)toast(b.dataset.say)});
 addEventListener('hashchange',route);route();
+fetch('noticias.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(d=>{news=d;if(/^#?(hoy|noticias)?$/.test(location.hash))route()}).catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js');
 })();

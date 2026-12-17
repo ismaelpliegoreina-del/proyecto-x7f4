@@ -1,0 +1,29 @@
+name: Actualizar noticias
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    paths: ['scripts/noticias.mjs', '.github/workflows/noticias.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency: noticias
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/noticias.mjs
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+      - name: Publicar si hay novedades
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet noticias.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Actualiza las noticias" noticias.json
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

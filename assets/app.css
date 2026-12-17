@@ -101,3 +101,4 @@ nav a[aria-current]{color:var(--almagra);font-weight:700}
 .time:disabled{border-color:var(--linea);color:#9AA1AC;text-decoration:line-through;cursor:default}
 .tabs.two{grid-template-columns:1fr 1fr}.tabs a{min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-size:14px}.tabs a[aria-current]{background:#fff;font-weight:700}
 .back-link{color:var(--almagra);font-weight:700;margin-bottom:-8px}
+.news{display:block;padding:12px 0}.news strong{display:block;font-size:16px;line-height:1.35}.news span{display:block;font-size:13px;color:var(--gris);margin-top:4px}
