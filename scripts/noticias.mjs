@@ -2,7 +2,8 @@
 // No copia el texto ni las fotos de las noticias.
 import { readFile, writeFile } from 'node:fs/promises';
 
-const WEBS = [{ name: 'Marchena Secreta', url: 'https://marchenasecreta.com/feed/' }];
+const WEBS = [{ name: 'Marchena Secreta', url: 'https://marchenasecreta.com/feed/' },
+  { name: 'RTV Marchena', url: 'https://rtvmarchena.es/feed/' }];
 // Vídeos: API oficial de YouTube. Necesita el secreto YT_API_KEY del repositorio.
 const CHANNELS = [{ name: 'RTV Marchena', ids: ['UCo4rlRz_8JA1amfv1qM7a4Q', 'UCaoVxtEFWnttsFAzc44hkpQ'] }];
 const PER_SOURCE = 12;

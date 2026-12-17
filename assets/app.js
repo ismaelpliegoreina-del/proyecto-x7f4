@@ -69,6 +69,8 @@ const bindDays=again=>view.querySelectorAll('[data-day]').forEach(b=>b.onclick=(
 let news=[], newsFilter='Todo';
 const CHANNEL='https://www.youtube.com/channel/UCo4rlRz_8JA1amfv1qM7a4Q';
 const newsRow=n=>`<li><a class="news" href="${esc(n.url)}" target="_blank" rel="noopener"><strong>${esc(n.title)}</strong><span>${n.type==='video'?'▶ Vídeo, ':''}${esc(n.source)}, ${new Date(n.date).toLocaleDateString('es-ES',{day:'numeric',month:'long'})}</span></a></li>`;
+const frontNews=()=>{const first=[...new Set(news.map(n=>n.source))].map(s=>news.find(n=>n.source===s));
+  return [...first,...news.filter(n=>!first.includes(n))].slice(0,4).sort((a,b)=>b.date.localeCompare(a.date))};
 const videoLink=()=>`<a class="promo" href="${CHANNEL}" target="_blank" rel="noopener"><strong>▶ Vídeos de RTV Marchena</strong><span>Abrir su canal de YouTube</span></a>`;
 const top=(title,sub='')=>`<header class="top"><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`;
 
@@ -80,7 +82,7 @@ hoy(){
   const d=new Date(), h=d.getHours(), hello=h>=6&&h<14?'Buenos días':h>=14&&h<21?'Buenas tardes':'Buenas noches';
   view.innerHTML=`<header class="hero"><div><p>${cap(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}</p><h2>${hello}, Marchena</h2></div>${skyline()}</header>
   <div class="pad">${guardPanel()}
-  ${news.length?`<section><div class="head"><h3>Noticias</h3><a href="#noticias">Ver todas</a></div><ul class="list">${news.slice(0,4).map(newsRow).join('')}</ul></section>`:''}
+  ${news.length?`<section><div class="head"><h3>Noticias</h3><a href="#noticias">Ver todas</a></div><ul class="list">${frontNews().map(newsRow).join('')}</ul></section>`:''}
   <section><div class="head"><h3>Ofertas de la semana</h3><a href="#negocios">Ver negocios</a></div>
     <div class="rail">${BUSINESSES.filter(b=>b.offer).map(b=>`<a class="offer" href="#negocio/${b.id}">${img(b.offer.img,b.offer.title)}<strong>${b.offer.title}</strong><span>${b.name}</span></a>`).join('')}</div></section>
   <section><div class="head"><h3>En el cine</h3><a href="#cine">Ver cartelera</a></div>
