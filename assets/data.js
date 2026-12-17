@@ -49,3 +49,15 @@ const PHARMACIES = {
   sr:['Av. Maestro Santos Ruano, 47','954843025']
 };
 const GUARDS = {17:'ef',18:'mn',19:'am',20:'sp',21:'ss',22:'sr',23:'ef',24:'mn',25:'am',26:'sp',27:'mr',28:'sr',29:'ef',30:'mn',31:'am'};
+// Cartelera inventada. Las sesiones van por día de la semana (0 = domingo).
+const CINEMA = {name:'Cine Los Arcos', note:'Socios: 1 € menos en cada entrada.', price:6};
+const FILMS = [
+  {id:'faro', title:'El faro de invierno', genre:'Drama', age:'+12', min:108, about:'Una farera a punto de jubilarse recibe la visita del hijo al que no ve desde hace años.',
+   times:{0:['18:00','20:30'],1:['19:00'],2:['19:00'],3:['19:00','21:30'],4:['19:00','21:30'],5:['18:30','21:00'],6:['18:30','21:00']}},
+  {id:'burro', title:'Canela y el camino', genre:'Animación', age:'Todos los públicos', min:86, about:'Una burra cabezota cruza la campiña para llegar a tiempo a la feria.',
+   times:{0:['12:00','16:30'],4:['17:00'],5:['17:00'],6:['12:00','16:30']}},
+  {id:'carta', title:'La última carta de Reyes', genre:'Comedia familiar', age:'Todos los públicos', min:97, about:'El cartero de un pueblo pierde una saca llena de cartas a dos semanas del 6 de enero.',
+   times:{0:['17:00','19:15'],2:['17:30'],3:['17:30'],4:['18:00','20:15'],5:['17:45','20:00'],6:['17:00','19:15']}},
+  {id:'orbita', title:'Órbita cero', genre:'Ciencia ficción', age:'+12', min:124, about:'La tripulación de una estación abandonada descubre que alguien sigue contestando desde tierra.',
+   times:{0:['22:00'],4:['22:15'],5:['22:45'],6:['22:45']}}
+];

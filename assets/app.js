@@ -57,6 +57,15 @@ function skyline(){ // muralla, torres y arco de herradura apuntado
 const eventRow=e=>`<li><a class="event" href="#evento/${e.id}"><time datetime="${e.date}"><b>${day(e.date,{day:'numeric'})}</b>${day(e.date,{weekday:'short'}).replace('.','')}</time>
   <span><strong>${e.title}</strong>${e.time} en ${e.place}</span>${img(e.img,'','mini')}</a></li>`;
 const bizRow=b=>`<li><a class="biz" href="#negocio/${b.id}">${img(b.img,'','thumb')}<span><strong>${b.name}</strong>${b.kind}<br>${state(b)}</span><em>${b.discount}&nbsp;%<small>socios</small></em></a></li>`;
+const poster=(f,cls='')=>`<span class="poster ${cls}"><img src="assets/img/cine-${f.id}.svg" alt=""><b>${f.title}</b></span>`;
+const dayKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const sessions=(f,d)=>{const now=new Date(),t=now.toTimeString().slice(0,5);return (f.times[d.getDay()]||[]).map(h=>({h,past:dayKey(d)===dayKey(now)&&h<=t}))};
+const agendaSwitch=cur=>`<div class="tabs two"><a href="#agenda" ${cur==='agenda'?'aria-current="page"':''}>Planes</a><a href="#cine" ${cur==='cine'?'aria-current="page"':''}>Cine</a></div>`;
+let cineDay=0;
+const days=()=>Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return d});
+const dayChips=()=>`<div class="chips">${days().map((d,i)=>`<button data-day="${i}" aria-pressed="${i===cineDay}">${i===0?'Hoy':i===1?'Mañana':cap(d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'}).replace('.','').replace(',',''))}</button>`).join('')}</div>`;
+const times=(f,d)=>sessions(f,d).map(s=>`<button class="time" data-say="Entrada reservada (simulada): ${f.title}, ${s.h}" ${s.past?'disabled':''}>${s.h}</button>`).join('');
+const bindDays=again=>view.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{cineDay=+b.dataset.day;again()});
 const top=(title,sub='')=>`<header class="top"><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`;
 
 let filter='Todo', query='', evType='Todo';
@@ -69,6 +78,8 @@ hoy(){
   <div class="pad">${guardPanel()}
   <section><div class="head"><h3>Ofertas de la semana</h3><a href="#negocios">Ver negocios</a></div>
     <div class="rail">${BUSINESSES.filter(b=>b.offer).map(b=>`<a class="offer" href="#negocio/${b.id}">${img(b.offer.img,b.offer.title)}<strong>${b.offer.title}</strong><span>${b.name}</span></a>`).join('')}</div></section>
+  <section><div class="head"><h3>En el cine</h3><a href="#cine">Ver cartelera</a></div>
+    <div class="rail">${FILMS.map(f=>`<a class="film" href="#peli/${f.id}">${poster(f)}<span>${sessions(f,d).filter(s=>!s.past).map(s=>s.h).join('  ')||'Hoy sin más sesiones'}</span></a>`).join('')}</div></section>
   <section><div class="head"><h3>Próximos planes</h3><a href="#agenda">Ver agenda</a></div><ul class="list">${EVENTS.slice(0,3).map(eventRow).join('')}</ul></section>
   <a class="promo" href="#tarjeta"><strong>Tu tarjeta de socio</strong><span>Descuento en ${BUSINESSES.length} comercios del pueblo</span></a>
   <p class="demo">Demostración. Negocios, ofertas y eventos son inventados.</p></div>`;
@@ -98,9 +109,25 @@ negocio(id){
 },
 agenda(){
   const r=EVENTS.filter(e=>evType==='Todo'||(evType==='Guardados'?saved.has(e.id):e.type===evType));
-  view.innerHTML=top('Agenda','Lo que viene en diciembre')+`<div class="pad">${chips(['Todo','Guardados','Música','Mercado','Talleres','Comer'],evType,'data-e')}
+  view.innerHTML=top('Agenda','Lo que viene en diciembre')+`<div class="pad">${agendaSwitch('agenda')}${chips(['Todo','Guardados','Música','Mercado','Talleres','Comer'],evType,'data-e')}
   <ul class="list">${r.map(eventRow).join('')||'<li class="empty">Aún no has guardado ningún plan. Abre uno y pulsa Guardar.</li>'}</ul></div>`;
   view.querySelectorAll('[data-e]').forEach(c=>c.onclick=()=>{evType=c.dataset.e;screens.agenda()});
+},
+cine(){
+  const d=days()[cineDay], on=FILMS.filter(f=>f.times[d.getDay()]);
+  view.innerHTML=top('Cartelera',CINEMA.name)+`<div class="pad">${agendaSwitch('cine')}${dayChips()}
+  <ul class="list">${on.map(f=>`<li class="show"><a href="#peli/${f.id}">${poster(f,'small')}</a><div><a href="#peli/${f.id}"><strong>${f.title}</strong></a><p>${f.genre}, ${f.min} min. ${f.age}</p><div class="times">${times(f,d)}</div></div></li>`).join('')}</ul>
+  <p class="promo"><strong>${eur(CINEMA.price)} la entrada</strong><span>${CINEMA.note}</span></p>
+  <p class="demo">Cine, películas y horarios inventados.</p></div>`;
+  bindDays(screens.cine);
+},
+peli(id){
+  const f=FILMS.find(x=>x.id===id); if(!f) return screens.cine();
+  const d=days()[cineDay];
+  view.innerHTML=top(f.title,`${f.genre}, ${f.min} min. ${f.age}`)+`<div class="pad"><a class="back-link" href="#cine">‹ Cartelera</a>${poster(f,'big')}<p>${f.about}</p>
+  <section><h3>Sesiones</h3>${dayChips()}<div class="times">${times(f,d)||'<p class="muted">Este día no se proyecta. Prueba con otro.</p>'}</div></section>
+  <p class="muted">${CINEMA.name}. Entrada ${eur(CINEMA.price)}. ${CINEMA.note} Película inventada.</p></div>`;
+  bindDays(()=>screens.peli(id));
 },
 evento(id){
   const e=EVENTS.find(x=>x.id===id); if(!e) return screens.agenda();
@@ -178,7 +205,7 @@ function resumen(el,p){
 function route(){
   const [s,id]=(location.hash.slice(1)||'hoy').split('/'), name=screens[s]?s:'hoy';
   view.className=name; screens[name](id);
-  const current={negocio:'negocios',evento:'agenda'}[name]||name;
+  const current={negocio:'negocios',evento:'agenda',cine:'agenda',peli:'agenda'}[name]||name;
   document.querySelectorAll('nav a').forEach(a=>a.dataset.k===current?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   view.scrollTop=0;scrollTo(0,0);
 }

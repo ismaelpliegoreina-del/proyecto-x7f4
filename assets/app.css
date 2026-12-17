@@ -92,3 +92,12 @@ nav a[aria-current]{color:var(--almagra);font-weight:700}
   #toast{position:absolute}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.poster{display:block;position:relative;border-radius:14px;overflow:hidden;color:#fff}
+.poster img{width:100%;aspect-ratio:2/3;object-fit:cover}.poster b{position:absolute;inset:14px 12px auto;font:700 19px/1.1 'Bricolage','Atkinson',sans-serif}
+.film{flex:0 0 44%;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px}.film>span:last-child{font-size:14px;color:var(--gris);white-space:pre-wrap}
+.poster.small{width:92px}.poster.small b{inset:8px 7px auto;font-size:12px}.poster.big{width:220px;align-self:center}.poster.big b{font-size:26px}
+.show{display:flex;gap:14px;padding:14px 0}.show>div{flex:1;min-width:0}.show strong{display:block;font-size:17px}.show p{font-size:14px;color:var(--gris)}
+.times{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.time{min-height:42px;min-width:68px;border:1.5px solid var(--almagra);border-radius:10px;background:none;color:var(--almagra);font-weight:700}
+.time:disabled{border-color:var(--linea);color:#9AA1AC;text-decoration:line-through;cursor:default}
+.tabs.two{grid-template-columns:1fr 1fr}.tabs a{min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-size:14px}.tabs a[aria-current]{background:#fff;font-weight:700}
+.back-link{color:var(--almagra);font-weight:700;margin-bottom:-8px}
