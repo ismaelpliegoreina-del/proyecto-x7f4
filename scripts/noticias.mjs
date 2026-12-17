@@ -2,10 +2,9 @@
 // No copia el texto ni las fotos de las noticias.
 import { readFile, writeFile } from 'node:fs/promises';
 
-const WEBS = [{ name: 'Marchena Secreta', url: 'https://marchenasecreta.com/feed/' },
-  { name: 'RTV Marchena', url: 'https://rtvmarchena.es/feed/' }];
-// Vídeos: API oficial de YouTube. Necesita el secreto YT_API_KEY del repositorio.
-const CHANNELS = [{ name: 'RTV Marchena', ids: ['UCo4rlRz_8JA1amfv1qM7a4Q', 'UCaoVxtEFWnttsFAzc44hkpQ'] }];
+const WEBS = [{ name: 'Marchena Secreta', url: 'https://marchenasecreta.com/feed/' }];
+// RTV Marchena carga sus informativos con JavaScript, así que hay que abrir la página en un navegador.
+const RTV = { name: 'RTV Marchena', url: 'https://rtvmarchena.es/noticias-informativos/', max: 6 };
 const PER_SOURCE = 12;
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…' };
@@ -28,25 +27,44 @@ async function getText(url) {
   return r.text();
 }
 
-async function videos(channel, key) {
-  const all = [];
-  for (const id of channel.ids) {
-    const api = new URL('https://www.googleapis.com/youtube/v3/playlistItems');
-    api.search = new URLSearchParams({ part: 'snippet', playlistId: 'UU' + id.slice(2), maxResults: PER_SOURCE, key });
-    try {
-      const data = JSON.parse(await getText(api));
-      all.push(...data.items.map(({ snippet: s }) => ({ source: channel.name, type: 'video', title: s.title,
-        url: 'https://www.youtube.com/watch?v=' + s.resourceId.videoId, date: s.publishedAt })));
-    } catch (e) { console.warn(`${channel.name} ${id}: ${e.message}`); }
-  }
-  if (!all.length) throw new Error('sin vídeos');
-  return all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, PER_SOURCE);
+// Fecha "17-12-2026" y enlace al artículo de su web a partir del identificador del vídeo.
+export const rtvItem = (title, day, id) => {
+  const [d, m, y] = day.split('-');
+  return { source: RTV.name, type: 'video', title: title.trim(), url: `https://rtvmarchena.es/articulo/?entrada=${id}`, date: `${y}-${m}-${d}T12:00:00.000Z` };
+};
+
+async function rtv() {
+  const { chromium } = await import('playwright-core');
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const page = await browser.newPage();
+    await page.goto(RTV.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    const cards = page.locator('h6').filter({ hasNot: page.locator('a') })
+      .locator('xpath=self::*[parent::*[contains(., "-20")]]');
+    await cards.first().waitFor({ timeout: 45000 });
+    const out = [];
+    for (let i = 0; i < Math.min(await cards.count(), 12) && out.length < RTV.max; i++) {
+      const card = cards.nth(i);
+      const title = (await card.innerText()).trim();
+      const day = (await card.locator('xpath=..').innerText()).match(/\d{2}-\d{2}-\d{4}/)?.[0];
+      if (!day) continue;
+      // Al pulsar el titular se abre una ventana con los botones de compartir, que llevan el enlace.
+      await card.click();
+      const share = page.locator('a[href*="entrada"]:visible').first();
+      await share.waitFor({ timeout: 15000 });
+      const id = decodeURIComponent(await share.getAttribute('href')).match(/entrada=([\w-]{11})/)?.[1];
+      if (id) out.push(rtvItem(title, day, id));
+      await page.getByRole('button', { name: 'Close' }).click();
+      await share.waitFor({ state: 'hidden', timeout: 15000 });
+    }
+    return out;
+  } finally { await browser.close(); }
 }
 
 async function main() {
   const before = JSON.parse(await readFile('noticias.json', 'utf8').catch(() => '[]'));
   const jobs = WEBS.map(w => [w.name, async () => parseRss(await getText(w.url), w.name)]);
-  if (process.env.YT_API_KEY) jobs.push(...CHANNELS.map(c => [c.name, () => videos(c, process.env.YT_API_KEY)]));
+  jobs.push([RTV.name, rtv]);
   let ok = 0;
   const out = [];
   for (const [name, run] of jobs) {
@@ -60,6 +78,7 @@ async function main() {
     }
   }
   out.sort((a, b) => b.date.localeCompare(a.date));
+  console.log(out.map(n => `${n.source} | ${n.date.slice(0, 10)} | ${n.title}`).join('\n'));
   await writeFile('noticias.json', JSON.stringify(out, null, 1) + '\n');
   if (!ok) throw new Error('Ninguna fuente ha respondido');
 }

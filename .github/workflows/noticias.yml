@@ -14,9 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright-core@1
       - run: node scripts/noticias.mjs
-        env:
-          YT_API_KEY: ${{ secrets.YT_API_KEY }}
       - name: Publicar si hay novedades
         env:
           GH_TOKEN: ${{ github.token }}
