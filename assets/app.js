@@ -211,6 +211,7 @@ alta(){
     <label>Teléfono móvil<input name="tel" type="tel" inputmode="tel" value="${v('tel')}" autocomplete="tel"></label>
     <label>Correo (opcional)<input name="mail" type="email" value="${v('mail')}" autocomplete="email"></label>
     <label>Descuento para socios<select name="disc">${sel('disc',['Aún no lo sé','5 %','8 %','10 %','Otro'])}</select></label>
+    <label id="discx" ${d.disc==='Otro'?'':'hidden'}>Cuál quieres ofrecer<input name="disc2" value="${v('disc2')}" placeholder="Por ejemplo 15 % o un café gratis a partir de 10 €"></label>
     <label>Oferta de lanzamiento (opcional)<input name="offer" value="${v('offer')}" placeholder="2x1 en tostadas los martes"></label>
     <label class="check"><input type="checkbox" name="ok" ${d.ok?'checked':''}> Acepto que me contacten para hablar de mi solicitud. Solo usaremos estos datos para eso.</label>
     <p class="err" id="err" role="alert" hidden></p>
@@ -218,6 +219,8 @@ alta(){
   </form><p class="muted">Preparar la solicitud no te cuesta nada ni te compromete a nada.</p></div>`;
   const f=$('#f');
   const read=()=>Object.fromEntries(new FormData(f));
+  const syncDisc=()=>{const on=f.elements.disc.value==='Otro';$('#discx').hidden=!on;if(on&&e0)f.elements.disc2.focus()};let e0=false;
+  f.elements.disc.onchange=()=>{e0=true;syncDisc();e0=false;store.set('alta',read())};
   f.oninput=e=>{e.target.removeAttribute('aria-invalid');$('#err').hidden=true;store.set('alta',read())};
   f.onsubmit=e=>{
     e.preventDefault();const o=read();store.set('alta',o);
@@ -227,6 +230,7 @@ alta(){
     if(!(o.who||'').trim()) return bad('who','Escribe tu nombre.');
     if(!/^[6-9]\d{8}$/.test(tel)) return bad('tel','Escribe un móvil de 9 cifras, por ejemplo 600 123 456.');
     if(o.mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.mail.trim())) return bad('mail','El correo no parece correcto.');
+    if(o.disc==='Otro'&&!(o.disc2||'').trim()) return bad('disc2','Escribe qué descuento quieres ofrecer.');
     if(!o.ok) return bad('ok','Marca la casilla para que podamos contactarte.');
     altaListo(o,tel);
   };
@@ -257,7 +261,7 @@ function merchant(){
 
 function altaListo(o,tel){
   const line=(t,x)=>x&&String(x).trim()?`${t}: ${String(x).trim()}\n`:'';
-  const text='Solicitud para Marchena Market\n'+line('Negocio',o.name)+line('Tipo',o.cat)+line('Qué ofrece',o.about)+line('Dirección',o.addr)+line('Horario',o.hours)+line('Contacto',o.who)+line('Teléfono',tel)+line('Correo',o.mail)+line('Descuento a socios',o.disc)+line('Oferta de lanzamiento',o.offer);
+  const text='Solicitud para Marchena Market\n'+line('Negocio',o.name)+line('Tipo',o.cat)+line('Qué ofrece',o.about)+line('Dirección',o.addr)+line('Horario',o.hours)+line('Contacto',o.who)+line('Teléfono',tel)+line('Correo',o.mail)+line('Descuento a socios',o.disc==='Otro'?o.disc2:o.disc)+line('Oferta de lanzamiento',o.offer);
   const enc=encodeURIComponent(text.trim());
   const send=CONTACTO.whatsapp?`<a class="btn" href="https://wa.me/${CONTACTO.whatsapp}?text=${enc}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`
     :CONTACTO.email?`<a class="btn" href="mailto:${CONTACTO.email}?subject=${encodeURIComponent('Solicitud para Marchena Market')}&body=${enc}">Enviar por correo</a>`
