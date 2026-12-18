@@ -61,3 +61,6 @@ const FILMS = [
   {id:'orbita', title:'Órbita cero', genre:'Ciencia ficción', age:'+12', min:124, about:'La tripulación de una estación abandonada descubre que alguien sigue contestando desde tierra.',
    times:{0:['22:00'],4:['22:15'],5:['22:45'],6:['22:45']}}
 ];
+
+// Dónde llegan las solicitudes de alta. Número con prefijo y sin +, por ejemplo '34600123456'. Si se deja vacío, la persona comparte o copia el texto.
+const CONTACTO = {whatsapp:'', email:''};

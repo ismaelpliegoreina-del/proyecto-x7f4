@@ -126,7 +126,8 @@ noticias(){
 negocios(){
   view.innerHTML=top('Comercios del pueblo','Compra cerca y enseña tu tarjeta')+`<div class="pad">
   <input type="search" id="q" placeholder="Buscar: pan, flores, llaves…" aria-label="Buscar comercios" value="${esc(query)}">
-  ${chips(['Todo','Abierto ahora','Comer y beber','Compras','Servicios'],filter,'data-f')}<ul class="list" id="res"></ul></div>`;
+  ${chips(['Todo','Abierto ahora','Comer y beber','Compras','Servicios'],filter,'data-f')}<ul class="list" id="res"></ul>
+  <a class="promo" href="#alta"><strong>¿Tienes un comercio?</strong><span>Apúntalo para salir aquí</span></a></div>`;
   const paint=()=>{
     const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     const r=BUSINESSES.filter(b=>(filter==='Todo'||(filter==='Abierto ahora'?openState(b).open:b.cat===filter))&&norm([b.name,b.kind,b.about].join(' ')).includes(norm(query)));
@@ -196,6 +197,40 @@ tarjeta(){
   <section><h3>Sellos en Bar El Arriate</h3><div class="stamps">${Array.from({length:10},(_,i)=>`<i class="${i<6?'on':''}"></i>`).join('')}</div><p class="muted">Llevas 6 de 10. Con el décimo, un desayuno gratis.</p></section>
   <section><h3>Dónde tienes descuento</h3><ul class="plain">${BUSINESSES.map(b=>`<li><a href="#negocio/${b.id}"><span>${b.name}</span><b>${b.discount} %</b></a></li>`).join('')}</ul></section></div>`;
 },
+alta(){
+  const d=store.get('alta',{}), v=k=>esc(d[k]||'');
+  const sel=(k,o)=>o.map(x=>`<option ${d[k]===x?'selected':''}>${x}</option>`).join('');
+  view.innerHTML=top('Apunta tu comercio','Solicitud para salir en Marchena Market')+`<div class="pad"><a class="back-link" href="#comercios">‹ Zona de comercios</a>
+  <form id="f" class="stack" novalidate>
+    <label>Nombre del negocio<input name="name" value="${v('name')}" autocomplete="organization"></label>
+    <label>Tipo de negocio<select name="cat">${sel('cat',['Comer y beber','Compras','Servicios','Otro'])}</select></label>
+    <label>Qué ofreces, en una frase<textarea name="about" rows="2" maxlength="140">${v('about')}</textarea></label>
+    <label>Dirección<input name="addr" value="${v('addr')}" autocomplete="street-address" placeholder="Calle y número"></label>
+    <label>Horario<input name="hours" value="${v('hours')}" placeholder="L a V de 9 a 14 y de 17 a 20"></label>
+    <label>Tu nombre<input name="who" value="${v('who')}" autocomplete="name"></label>
+    <label>Teléfono móvil<input name="tel" type="tel" inputmode="tel" value="${v('tel')}" autocomplete="tel"></label>
+    <label>Correo (opcional)<input name="mail" type="email" value="${v('mail')}" autocomplete="email"></label>
+    <label>Descuento para socios<select name="disc">${sel('disc',['Aún no lo sé','5 %','8 %','10 %','Otro'])}</select></label>
+    <label>Oferta de lanzamiento (opcional)<input name="offer" value="${v('offer')}" placeholder="2x1 en tostadas los martes"></label>
+    <label class="check"><input type="checkbox" name="ok" ${d.ok?'checked':''}> Acepto que me contacten para hablar de mi solicitud. Solo usaremos estos datos para eso.</label>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button class="btn" type="submit">Preparar solicitud</button>
+  </form><p class="muted">Preparar la solicitud no te cuesta nada ni te compromete a nada.</p></div>`;
+  const f=$('#f');
+  const read=()=>Object.fromEntries(new FormData(f));
+  f.oninput=e=>{e.target.removeAttribute('aria-invalid');$('#err').hidden=true;store.set('alta',read())};
+  f.onsubmit=e=>{
+    e.preventDefault();const o=read();store.set('alta',o);
+    const tel=(o.tel||'').replace(/[\s.-]/g,'').replace(/^\+34/,'');
+    const bad=(k,m)=>{const el=f.elements[k];el.setAttribute('aria-invalid','true');$('#err').textContent=m;$('#err').hidden=false;el.focus()};
+    if(!(o.name||'').trim()) return bad('name','Escribe el nombre del negocio.');
+    if(!(o.who||'').trim()) return bad('who','Escribe tu nombre.');
+    if(!/^[6-9]\d{8}$/.test(tel)) return bad('tel','Escribe un móvil de 9 cifras, por ejemplo 600 123 456.');
+    if(o.mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.mail.trim())) return bad('mail','El correo no parece correcto.');
+    if(!o.ok) return bad('ok','Marca la casilla para que podamos contactarte.');
+    altaListo(o,tel);
+  };
+},
 comercios(){merchant()}
 };
 screens.tarjeta=(f=>function(){f();const o=$('#optin');if(o)o.onchange=()=>{store.set('optin',o.checked);toast(o.checked?'Avisos activados':'Avisos desactivados')}})(screens.tarjeta);
@@ -207,7 +242,8 @@ function merchant(){
   if(!me){
     view.innerHTML=top('Zona de comercios','Cobra a socios y publica tus ofertas')+`<div class="pad">
     <label>Tu negocio<select id="who">${BUSINESSES.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select></label>
-    <button class="btn" id="enter">Entrar</button><p class="muted">En el producto final, cada comercio tendrá su usuario y contraseña.</p></div>`;
+    <button class="btn" id="enter">Entrar</button><p class="muted">En el producto final, cada comercio tendrá su usuario y contraseña.</p>
+    <a class="promo" href="#alta"><strong>¿Tu comercio aún no sale?</strong><span>Apúntalo en un minuto</span></a></div>`;
     $('#enter').onclick=()=>{me=BUSINESSES.find(b=>b.id===$('#who').value);tab='cobrar';merchant()};return;
   }
   const p=me.panel;
@@ -217,6 +253,27 @@ function merchant(){
   view.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;merchant()});
   $('#out').onclick=()=>{me=null;merchant()};
   ({cobrar,ofertas,avisos:avisosPanel,resumen})[tab]($('#panel'),p);
+}
+
+function altaListo(o,tel){
+  const line=(t,x)=>x&&String(x).trim()?`${t}: ${String(x).trim()}\n`:'';
+  const text='Solicitud para Marchena Market\n'+line('Negocio',o.name)+line('Tipo',o.cat)+line('Qué ofrece',o.about)+line('Dirección',o.addr)+line('Horario',o.hours)+line('Contacto',o.who)+line('Teléfono',tel)+line('Correo',o.mail)+line('Descuento a socios',o.disc)+line('Oferta de lanzamiento',o.offer);
+  const enc=encodeURIComponent(text.trim());
+  const send=CONTACTO.whatsapp?`<a class="btn" href="https://wa.me/${CONTACTO.whatsapp}?text=${enc}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`
+    :CONTACTO.email?`<a class="btn" href="mailto:${CONTACTO.email}?subject=${encodeURIComponent('Solicitud para Marchena Market')}&body=${enc}">Enviar por correo</a>`
+    :`<button class="btn" id="share">Compartir solicitud</button>`;
+  view.innerHTML=top('Solicitud preparada','Falta enviarla')+`<div class="pad"><a class="back-link" href="#alta" id="edit">‹ Editar los datos</a>
+  <div class="valid"><strong>Casi está</strong>Envíala para que la revisemos.</div>
+  <div class="sol" aria-label="Resumen de la solicitud">${esc(text.trim())}</div>
+  ${send}<button class="btn line" id="copy">Copiar el texto</button>
+  ${CONTACTO.whatsapp||CONTACTO.email?'':'<p class="muted">Demostración: en la versión real, la solicitud llega directamente a nuestro panel.</p>'}
+  <section><h3>Qué pasa después</h3><ol class="steps"><li>Revisamos tu solicitud.</li><li>Te llamamos para confirmar los datos y el descuento.</li><li>Tu ficha sale en la app.</li></ol></section>
+  <button class="link" id="again">Apuntar otro comercio</button></div>`;
+  const copy=async()=>{try{await navigator.clipboard.writeText(text.trim());toast('Texto copiado')}catch{toast('No se pudo copiar. Selecciónalo y cópialo a mano.')}};
+  $('#copy').onclick=copy;
+  const sh=$('#share');if(sh)sh.onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Solicitud para Marchena Market',text:text.trim()});else await copy()}catch{}};
+  $('#edit').onclick=e=>{e.preventDefault();screens.alta()};
+  $('#again').onclick=()=>{store.set('alta',{});screens.alta();toast('Formulario vacío')};
 }
 const CARD='MARCHENA-SOCIO-00001';
 function qrSvg(text){const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
@@ -328,7 +385,7 @@ function resumen(el,p){
 function route(){
   const [s,id]=(location.hash.slice(1)||'hoy').split('/'), name=screens[s]?s:'hoy';
   view.className=name; screens[name](id);
-  const current={negocio:'negocios',evento:'agenda',cine:'agenda',noticias:'hoy',peli:'agenda'}[name]||name;
+  const current={negocio:'negocios',evento:'agenda',cine:'agenda',noticias:'hoy',peli:'agenda',alta:'comercios'}[name]||name;
   document.querySelectorAll('nav a').forEach(a=>a.dataset.k===current?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   view.scrollTop=0;scrollTo(0,0);
 }
