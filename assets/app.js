@@ -7,6 +7,29 @@ const day=(iso,o)=>new Date(iso+'T12:00').toLocaleDateString('es-ES',o);
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const saved=new Set(store.get('saved',[]));
+const coupons=store.get('coupons',[]), avisos=store.get('avisos',[]), EV=store.get('ev',{});
+const saveC=()=>store.set('coupons',coupons), saveA=()=>store.set('avisos',avisos);
+const track=(id,k)=>{(EV[id]=EV[id]||{})[k]=(EV[id][k]||0)+1;store.set('ev',EV)};
+const evc=(id,k)=>(EV[id]&&EV[id][k])||0;
+const SEEDS={call:.15,wa:.27,maps:.11,cget:.08,credm:.05};
+const stat=(b,k)=>Math.round(b.stats[2]*(SEEDS[k]||0))+evc(b.id,k);
+const optin=()=>store.get('optin',true);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const when=t=>{const d=new Date(t);return (d.toDateString()===new Date().toDateString()?'hoy':d.toLocaleDateString('es-ES',{day:'numeric',month:'long'}))+', '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})};
+const bizName=id=>(BUSINESSES.find(b=>b.id===id)||{}).name||'';
+const activeCoupon=b=>coupons.find(c=>c.biz===b.id&&!c.used&&c.until>=today());
+const newCode=b=>b.id.slice(0,3).toUpperCase()+'-'+Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+const couponCard=c=>`<div class="coupon ${c.used?'used':''}"><div class="qr" role="img" aria-label="Código QR del cupón">${qrSvg('MARCHENA-CUPON-'+c.code)}</div><div><strong>${esc(c.title)}</strong><span class="code">${c.code}</span><small>${esc(bizName(c.biz))}. ${c.used?'Ya usado':'Un solo uso, hasta el '+day(c.until,{day:'numeric',month:'long'})}</small></div></div>`;
+function push(a){
+  if(!optin()) return;
+  document.querySelectorAll('.push').forEach(x=>x.remove());
+  const el=document.createElement('button');el.className='push';
+  el.innerHTML=`<b>${esc(bizName(a.biz))}</b><span>${esc(a.text)}</span>`;
+  el.onclick=()=>{el.remove();location.hash='#negocio/'+a.biz};
+  document.querySelector('.app').appendChild(el);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
+  setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.remove(),400)},6000);
+}
 const ICON={
   hoy:'<path d="M4 21V9l2 0V6h3v3h2V5h2v4h2V6h3v3h2v12h-6v-4a2 2 0 0 0-4 0v4z"/>',
   negocios:'<path d="M4 9l1.5-5h13L20 9a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 9zM5 12.5V20h14v-7.5M10 20v-4h4v4"/>',
@@ -82,6 +105,7 @@ hoy(){
   const d=new Date(), h=d.getHours(), hello=h>=6&&h<14?'Buenos días':h>=14&&h<21?'Buenas tardes':'Buenas noches';
   view.innerHTML=`<header class="hero"><div><p>${cap(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}</p><h2>${hello}, Marchena</h2></div>${skyline()}</header>
   <div class="pad">${guardPanel()}
+  ${optin()&&avisos.length?`<section><div class="head"><h3>Avisos de tus comercios</h3></div><ul class="list">${avisos.slice(0,3).map(a=>`<li><a class="news" href="#negocio/${a.biz}"><strong>${esc(a.text)}</strong><span>${esc(bizName(a.biz))}, ${when(a.at)}</span></a></li>`).join('')}</ul></section>`:''}
   ${news.length?`<section><div class="head"><h3>Noticias</h3><a href="#noticias">Ver todas</a></div><ul class="list">${frontNews().map(newsRow).join('')}</ul></section>`:''}
   <section><div class="head"><h3>Ofertas de la semana</h3><a href="#negocios">Ver negocios</a></div>
     <div class="rail">${BUSINESSES.filter(b=>b.offer).map(b=>`<a class="offer" href="#negocio/${b.id}">${img(b.offer.img,b.offer.title)}<strong>${b.offer.title}</strong><span>${b.name}</span></a>`).join('')}</div></section>
@@ -117,10 +141,20 @@ negocio(id){
   const names=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'], f=x=>Math.floor(x%24)+':'+String((x%1)*60).padStart(2,'0');
   view.innerHTML=`<div class="cover">${img(b.img,b.name)}<a class="back" href="#negocios" aria-label="Volver a los comercios">‹</a></div>
   <div class="pad"><div><h2>${b.name}</h2><p class="muted">${b.kind}. ${state(b)}</p></div><p>${b.about}</p>
-  <div class="actions three"><button class="btn" data-say="En la app, aquí se llama al negocio">Llamar</button><button class="btn line" data-say="En la app, aquí se abre WhatsApp">WhatsApp</button><button class="btn line" data-say="En la app, aquí se abre el mapa">Cómo llegar</button></div>
-  ${b.offer?`<div class="ticket"><strong>${b.offer.title}</strong><p>${b.offer.text}</p><small>Hasta el ${day(b.offer.until,{day:'numeric',month:'long'})}</small></div>`:''}
+  <div class="actions three"><button class="btn" id="call">Llamar</button><button class="btn line" id="wa" aria-expanded="false">WhatsApp</button><a class="btn line" id="maps" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.name+', Marchena, Sevilla')}">Cómo llegar</a></div>
+  <div class="sheet" id="sheet" hidden><label>Tu mensaje<textarea id="wam" rows="3" maxlength="200"></textarea></label><a class="btn" id="wago" target="_blank" rel="noopener">Abrir WhatsApp</a><p class="muted">Demostración: en la app real se abre directamente el chat de ${b.name}.</p></div>
+  ${b.offer?`<div class="ticket"><strong>${b.offer.title}</strong><p>${b.offer.text}</p><small>Hasta el ${day(b.offer.until,{day:'numeric',month:'long'})}</small></div>${activeCoupon(b)?couponCard(activeCoupon(b)):`<button class="btn" id="getc">Conseguir cupón de esta oferta</button>`}`:''}
   <a class="promo" href="#tarjeta"><strong>${b.discount} % para socios</strong><span>Enseña tu tarjeta al pagar</span></a>
   <section><h3>Horario</h3><table>${[1,2,3,4,5,6,0].map(d=>`<tr class="${d===new Date().getDay()?'now':''}"><th>${names[d]}</th><td>${b.days.includes(d)?b.hours.map(h=>f(h[0])+' a '+f(h[1])).join(' y '):'Cerrado'}</td></tr>`).join('')}</table></section></div>`;
+  track(b.id,'visit');
+  $('#call').onclick=()=>{track(b.id,'call');toast('En la app, aquí se llama a '+b.name)};
+  $('#maps').onclick=()=>track(b.id,'maps');
+  const wam=$('#wam'),go=$('#wago');
+  const link=()=>go.href='https://wa.me/?text='+encodeURIComponent(wam.value);
+  wam.value=`Hola, he visto vuestra ficha en Marchena Market${b.offer?' y quería preguntar por «'+b.offer.title+'»':''}.`;wam.oninput=link;link();
+  go.onclick=()=>track(b.id,'wa');
+  $('#wa').onclick=e=>{const h=$('#sheet').hidden=!$('#sheet').hidden;e.currentTarget.setAttribute('aria-expanded',!h);if(!h)wam.focus()};
+  const gc=$('#getc');if(gc)gc.onclick=()=>{coupons.unshift({code:newCode(b),biz:b.id,title:b.offer.title,until:b.offer.until,used:null});saveC();track(b.id,'cget');toast('Cupón guardado en tu tarjeta');screens.negocio(id)};
 },
 agenda(){
   const r=EVENTS.filter(e=>evType==='Todo'||(evType==='Guardados'?saved.has(e.id):e.type===evType));
@@ -157,11 +191,14 @@ tarjeta(){
   view.innerHTML=top('Tu tarjeta','Enséñala al pagar')+`<div class="pad">
   <div class="member"><p>Marchena Market</p><div class="qr" role="img" aria-label="Código QR de socio">${qrSvg(CARD)}</div><strong>Marta García</strong><span>Socia n.º 00001 (ejemplo)</span></div>
   <div class="figures"><p><b>${eur(23.4)}</b>ahorrados este año</p><p><b>11</b>compras con la tarjeta</p></div>
+  <section><h3>Tus cupones</h3>${coupons.length?`<div class="stack">${coupons.map(couponCard).join('')}</div>`:'<p class="muted">Aún no tienes cupones. Abre la ficha de un comercio con oferta y pulsa Conseguir cupón.</p>'}</section>
+  <section><label class="check"><input type="checkbox" id="optin" ${optin()?'checked':''}> Recibir avisos de los comercios</label><p class="muted">Cada comercio puede enviarte como mucho 2 avisos por semana. Lo cambias cuando quieras.</p></section>
   <section><h3>Sellos en Bar El Arriate</h3><div class="stamps">${Array.from({length:10},(_,i)=>`<i class="${i<6?'on':''}"></i>`).join('')}</div><p class="muted">Llevas 6 de 10. Con el décimo, un desayuno gratis.</p></section>
   <section><h3>Dónde tienes descuento</h3><ul class="plain">${BUSINESSES.map(b=>`<li><a href="#negocio/${b.id}"><span>${b.name}</span><b>${b.discount} %</b></a></li>`).join('')}</ul></section></div>`;
 },
 comercios(){merchant()}
 };
+screens.tarjeta=(f=>function(){f();const o=$('#optin');if(o)o.onchange=()=>{store.set('optin',o.checked);toast(o.checked?'Avisos activados':'Avisos desactivados')}})(screens.tarjeta);
 
 // Zona de comercios (demostración: los cambios duran hasta recargar la página)
 let me=null, tab='cobrar';
@@ -175,11 +212,11 @@ function merchant(){
   }
   const p=me.panel;
   view.innerHTML=top(me.name,`Descuento a socios: ${me.discount} %`)+`<div class="pad">
-  <div class="tabs">${[['cobrar','Cobrar'],['ofertas','Ofertas'],['resumen','Resumen']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===tab}">${v}</button>`).join('')}</div>
+  <div class="tabs">${[['cobrar','Cobrar'],['ofertas','Ofertas'],['avisos','Avisos'],['resumen','Resumen']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===tab}">${v}</button>`).join('')}</div>
   <div id="panel" class="stack"></div><button class="link" id="out">Salir de ${me.name}</button></div>`;
   view.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;merchant()});
   $('#out').onclick=()=>{me=null;merchant()};
-  ({cobrar,ofertas,resumen})[tab]($('#panel'),p);
+  ({cobrar,ofertas,avisos:avisosPanel,resumen})[tab]($('#panel'),p);
 }
 const CARD='MARCHENA-SOCIO-00001';
 function qrSvg(text){const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
@@ -187,10 +224,27 @@ function cobrar(el,p){
   let stream=null,alive=true;
   const stop=()=>{alive=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}};
   const home=()=>{stop();el.innerHTML=`<button class="scanner" id="scan"><span class="frame"></span>Escanear tarjeta del socio</button>
-    <button class="link" id="fake">No tengo cámara: simular lectura</button>`;
-    $('#scan').onclick=camera;$('#fake').onclick=()=>found(CARD)};
+    <button class="link" id="fake">No tengo cámara: simular lectura</button>
+    <section class="stack"><h3>¿Viene con un cupón?</h3><label>Código del cupón<input id="cc" placeholder="ARR-7KQ2" autocapitalize="characters" autocomplete="off" spellcheck="false"></label><button class="btn line" id="cgo">Canjear cupón</button></section>`;
+    $('#scan').onclick=camera;$('#fake').onclick=()=>found(CARD);
+    const go=()=>redeem($('#cc').value);$('#cgo').onclick=go;$('#cc').onkeydown=e=>{if(e.key==='Enter')go()}};
+  const bad=msg=>{stop();el.innerHTML=`<div class="valid warn"><strong>No se puede canjear</strong>${esc(msg)}</div><button class="btn" id="back">Volver</button>`;$('#back').onclick=home};
+  const redeem=raw=>{
+    stop();
+    const code=String(raw||'').trim().toUpperCase().replace(/^MARCHENA-CUPON-/,''), c=coupons.find(x=>x.code===code);
+    if(!code){toast('Escribe el código del cupón');return}
+    if(!c) return bad('No encontramos ese cupón. Revisa el código.');
+    if(c.biz!==me.id) return bad('Ese cupón es de '+bizName(c.biz)+', no de tu comercio.');
+    if(c.used) return bad('Ya se usó el '+when(c.used)+'.');
+    if(c.until<today()) return bad('Caducó el '+day(c.until,{day:'numeric',month:'long'})+'.');
+    el.innerHTML=`<div class="valid"><strong>Cupón válido</strong>${esc(c.title)}</div><p class="muted">Hasta el ${day(c.until,{day:'numeric',month:'long'})}. Al canjearlo dejará de valer.</p>
+      <button class="btn" id="ok">Canjear cupón</button><button class="link" id="back">Cancelar</button>`;
+    $('#back').onclick=home;
+    $('#ok').onclick=()=>{c.used=Date.now();saveC();track(me.id,'credm');toast('Cupón canjeado');home()};
+  };
   const found=txt=>{
     stop();
+    if(/^MARCHENA-CUPON-/.test(txt||'')) return redeem(txt);
     const m=/^MARCHENA-SOCIO-(\d{5})$/.exec(txt||'');
     if(!m){toast('Ese código no es de una tarjeta de socio');home();return}
     const name=m[1]==='00001'?'Marta García':'Socio';
@@ -248,12 +302,27 @@ function ofertas(el,p){
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{p.offers.splice(+b.dataset.del,1);ofertas(el,p);toast('Oferta retirada')});
   $('#send').onclick=()=>{const t=$('#t').value.trim();if(!t){toast('Escribe un título para la oferta');$('#t').focus();return}p.offers.push({title:t,status:'Pendiente de revisión'});ofertas(el,p);toast('Enviada para revisión')};
 }
+function avisosPanel(el,p){
+  const week=Date.now()-7*864e5, sent=avisos.filter(a=>a.biz===me.id&&a.at>week).length, left=Math.max(0,2-sent), reach=Math.round(p.visits*.8/10)*10;
+  el.innerHTML=`<label>Mensaje para tus socios<textarea id="am" rows="3" maxlength="80" placeholder="Hoy, croquetas caseras a 1 €" ${left?'':'disabled'}></textarea></label><small class="muted" id="cnt">80 caracteres</small>
+  <div class="push-prev"><b>${esc(me.name)}</b><span id="apv">Así lo verá el socio en su móvil.</span></div>
+  <p class="muted">Llegará a unos ${reach} socios (cifra de ejemplo). ${left?`Te queda${left>1?'n':''} ${left} aviso${left>1?'s':''} esta semana.`:'Has enviado 2 avisos esta semana. Podrás enviar otro en unos días.'}</p>
+  <button class="btn" id="asend" ${left?'':'disabled'}>Enviar aviso a los socios</button>
+  <h3>Enviados</h3><ul class="plain">${avisos.filter(a=>a.biz===me.id).map(a=>`<li><span>${esc(a.text)}<br><small class="muted">${when(a.at)}</small></span></li>`).join('')||'<li class="empty">Aún no has enviado ningún aviso.</li>'}</ul>`;
+  const am=$('#am');
+  am.oninput=()=>{$('#cnt').textContent=(80-am.value.length)+' caracteres';$('#apv').textContent=am.value||'Así lo verá el socio en su móvil.'};
+  $('#asend').onclick=()=>{const text=am.value.trim();if(text.length<5){toast('Escribe el mensaje del aviso');am.focus();return}
+    const a={biz:me.id,text,at:Date.now()};avisos.unshift(a);saveA();track(me.id,'aviso');toast('Aviso enviado');avisosPanel(el,p);setTimeout(()=>push(a),900)};
+}
 function resumen(el,p){
   const weeks=[.18,.22,.27,.33].map(x=>Math.round(p.n*x)), max=Math.max(...weeks);
-  el.innerHTML=`<div class="figures"><p><b>${p.n}</b>socios atendidos</p><p><b>${eur(p.sales)}</b>en sus compras</p><p><b>${eur(p.saved)}</b>descontado</p><p><b>${p.visits}</b>visitas a tu ficha</p></div>
+  el.innerHTML=`<div class="figures"><p><b>${p.n}</b>socios atendidos</p><p><b>${eur(p.sales)}</b>en sus compras</p><p><b>${eur(p.saved)}</b>descontado</p><p><b>${p.visits+evc(me.id,'visit')}</b>visitas a tu ficha</p></div>
+  <h3>Qué hace la gente en tu ficha</h3><div class="figures three"><p><b>${stat(me,'call')}</b>llamadas</p><p><b>${stat(me,'wa')}</b>WhatsApp</p><p><b>${stat(me,'maps')}</b>cómo llegar</p></div>
+  <h3>Cupones</h3><div class="figures"><p><b>${stat(me,'cget')}</b>conseguidos</p><p><b>${stat(me,'credm')}</b>canjeados (${Math.round(stat(me,'credm')/Math.max(1,stat(me,'cget'))*100)} %)</p></div>
   <h3>Socios atendidos por semana</h3><div class="bars">${weeks.map((w,i)=>`<div><b>${w}</b><i style="height:${w/max*90}px"></i><span>Sem. ${i+1}</span></div>`).join('')}</div>
   <h3>Últimos cobros</h3><ul class="plain">${p.log.map(l=>`<li><span>Marta García, ${l.at.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</span><b>${eur(l.a-l.d)}</b></li>`).join('')||'<li class="empty">Aquí aparecerán los cobros que hagas.</li>'}</ul>
-  <p class="muted">Cifras inventadas para la demostración.</p>`;
+  <p class="muted">Cifras de ejemplo, más lo que hagas en esta demostración.</p><button class="link" id="rst">Borrar los datos de la demostración</button>`;
+  $('#rst').onclick=()=>{coupons.length=0;avisos.length=0;Object.keys(EV).forEach(k=>delete EV[k]);saveC();saveA();store.set('ev',EV);toast('Demostración reiniciada');merchant()};
 }
 
 function route(){
