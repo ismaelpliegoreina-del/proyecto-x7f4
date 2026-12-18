@@ -155,7 +155,7 @@ evento(id){
 },
 tarjeta(){
   view.innerHTML=top('Tu tarjeta','Enséñala al pagar')+`<div class="pad">
-  <div class="member"><p>Marchena Hoy</p><img src="assets/img/qr.svg" alt="Código de socio"><strong>Marta García</strong><span>Socia n.º 00001 (ejemplo)</span></div>
+  <div class="member"><p>Marchena Market</p><div class="qr" role="img" aria-label="Código QR de socio">${qrSvg(CARD)}</div><strong>Marta García</strong><span>Socia n.º 00001 (ejemplo)</span></div>
   <div class="figures"><p><b>${eur(23.4)}</b>ahorrados este año</p><p><b>11</b>compras con la tarjeta</p></div>
   <section><h3>Sellos en Bar El Arriate</h3><div class="stamps">${Array.from({length:10},(_,i)=>`<i class="${i<6?'on':''}"></i>`).join('')}</div><p class="muted">Llevas 6 de 10. Con el décimo, un desayuno gratis.</p></section>
   <section><h3>Dónde tienes descuento</h3><ul class="plain">${BUSINESSES.map(b=>`<li><a href="#negocio/${b.id}"><span>${b.name}</span><b>${b.discount} %</b></a></li>`).join('')}</ul></section></div>`;
@@ -181,21 +181,60 @@ function merchant(){
   $('#out').onclick=()=>{me=null;merchant()};
   ({cobrar,ofertas,resumen})[tab]($('#panel'),p);
 }
+const CARD='MARCHENA-SOCIO-00001';
+function qrSvg(text){const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
 function cobrar(el,p){
-  el.innerHTML=`<button class="scanner" id="scan"><span class="frame"></span>Escanear tarjeta del socio</button>`;
-  $('#scan').onclick=ev=>{
-    ev.currentTarget.classList.add('busy');
-    setTimeout(()=>{ if(tab!=='cobrar'||!el.isConnected) return;
-      el.innerHTML=`<div class="valid"><strong>Socia válida</strong>Marta García, n.º 00001</div>
+  let stream=null,alive=true;
+  const stop=()=>{alive=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}};
+  const home=()=>{stop();el.innerHTML=`<button class="scanner" id="scan"><span class="frame"></span>Escanear tarjeta del socio</button>
+    <button class="link" id="fake">No tengo cámara: simular lectura</button>`;
+    $('#scan').onclick=camera;$('#fake').onclick=()=>found(CARD)};
+  const found=txt=>{
+    stop();
+    const m=/^MARCHENA-SOCIO-(\d{5})$/.exec(txt||'');
+    if(!m){toast('Ese código no es de una tarjeta de socio');home();return}
+    const name=m[1]==='00001'?'Marta García':'Socio';
+    el.innerHTML=`<div class="valid"><strong>Socio válido</strong>${name}, n.º ${m[1]}</div>
       <label>Importe de la compra en euros<input id="amt" inputmode="decimal" placeholder="20,00" autocomplete="off"></label>
       <div class="total"><span id="det">Escribe el importe</span><strong id="tot">${eur(0)}</strong></div>
       <button class="btn" id="done" disabled>Confirmar cobro</button><p class="muted">El pago se hace en tu caja, como siempre.</p>`;
-      let a=0;
-      $('#amt').oninput=e=>{a=parseFloat(e.target.value.replace(',','.'))||0;const ok=a>0;$('#done').disabled=!ok;
-        $('#tot').textContent=eur(ok?a*(1-me.discount/100):0);$('#det').textContent=ok?`${eur(a)} menos el ${me.discount} %. Cobra:`:'Escribe el importe'};
-      $('#done').onclick=()=>{const d=a*me.discount/100;p.n++;p.sales+=a;p.saved+=d;p.log.unshift({a,d,at:new Date()});toast('Cobro registrado');cobrar(el,p)};
-    },900);
+    let a=0;
+    $('#amt').oninput=e=>{a=parseFloat(e.target.value.replace(',','.'))||0;const ok=a>0;$('#done').disabled=!ok;
+      $('#tot').textContent=eur(ok?a*(1-me.discount/100):0);$('#det').textContent=ok?`${eur(a)} menos el ${me.discount} %. Cobra:`:'Escribe el importe'};
+    $('#done').onclick=()=>{const d=a*me.discount/100;p.n++;p.sales+=a;p.saved+=d;p.log.unshift({a,d,at:new Date()});toast('Cobro registrado');home()};
   };
+  async function camera(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Este navegador no deja usar la cámara');return}
+    alive=true;
+    el.innerHTML=`<div class="cam"><video id="vid" playsinline muted></video><span class="aim"></span></div>
+      <p class="muted" id="hint">Apunta al código de la tarjeta de socio.</p><button class="link" id="cancel">Cancelar</button>`;
+    $('#cancel').onclick=home;
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+    }catch(e){
+      el.innerHTML=`<div class="valid warn"><strong>No se pudo abrir la cámara</strong>${e&&e.name==='NotAllowedError'?'Has denegado el permiso. Actívalo en los ajustes del navegador y vuelve a intentarlo.':'Este dispositivo no tiene cámara disponible.'}</div>
+        <button class="btn" id="retry">Reintentar</button><button class="link" id="fake">Simular lectura de la demo</button>`;
+      $('#retry').onclick=camera;$('#fake').onclick=()=>found(CARD);return;
+    }
+    const v=$('#vid');v.srcObject=stream;await v.play().catch(()=>{});
+    const det=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null;
+    const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+    const tick=async()=>{
+      if(!alive||!el.isConnected||tab!=='cobrar'){stop();return}
+      if(v.videoWidth){
+        let txt=null;
+        try{
+          if(det){const r=await det.detect(v);if(r[0])txt=r[0].rawValue}
+          else if(window.jsQR){const w=Math.min(640,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);const r=jsQR(cx.getImageData(0,0,w,h).data,w,h);if(r)txt=r.data}
+        }catch(e){}
+        if(txt){found(txt);return}
+      }
+      setTimeout(tick,det?120:180);
+    };
+    tick();
+  }
+  home();
+  window.addEventListener('hashchange',stop,{once:true});
 }
 function ofertas(el,p){
   el.innerHTML=`<ul class="plain">${p.offers.map((o,i)=>`<li><span><strong>${esc(o.title)}</strong><br><small class="${o.status==='Publicada'?'ok':'wait'}">${o.status}</small></span><button class="link" data-del="${i}">Retirar</button></li>`).join('')||'<li class="empty">No tienes ofertas. Escribe la primera aquí abajo.</li>'}</ul>

@@ -1,4 +1,4 @@
-# Marchena Hoy
+# Marchena Market
 
 Demostración de una app local para Marchena (Sevilla): farmacia de guardia, comercios, agenda, tarjeta de socio y panel para comerciantes.
 
