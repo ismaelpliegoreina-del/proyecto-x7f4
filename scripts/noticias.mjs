@@ -2,7 +2,10 @@
 // No copia el texto ni las fotos de las noticias.
 import { readFile, writeFile } from 'node:fs/promises';
 
-const WEBS = [{ name: 'Marchena Secreta', url: 'https://marchenasecreta.com/feed/' }];
+const WEBS = [
+  { name: 'Marchena Secreta', url: 'https://marchenasecreta.com/feed/' },
+  { name: 'Diario Avanza', url: 'https://www.diarioavanza.es/rss/marchena/' },
+];
 // RTV Marchena carga sus informativos con JavaScript, así que hay que abrir la página en un navegador.
 const RTV = { name: 'RTV Marchena', url: 'https://rtvmarchena.es/noticias-informativos/', max: 6 };
 const PER_SOURCE = 12;
