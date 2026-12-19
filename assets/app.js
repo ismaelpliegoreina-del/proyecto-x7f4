@@ -58,7 +58,13 @@ function guardPanel(){
   const now=new Date(), ref=new Date(now);
   if(now.getHours()*60+now.getMinutes()<570) ref.setDate(ref.getDate()-1);
   const g=guardFor(ref), night=now.getHours()>=22||ref.getDate()!==now.getDate();
-  if(!g) return `<div class="guard"><p class="who">Farmacia de guardia</p><p>No tenemos el calendario de esta fecha. Consulta el cartel de cualquier farmacia.</p></div>`;
+  if(!g) return `<div class="guard">
+    <p class="who"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>Farmacia de guardia</p>
+    <p class="street">Calendario pendiente</p>
+    <p class="when">Aún no tenemos el turno de esta fecha. Puedes consultarlo en el buscador oficial o llamar al Colegio de Farmacéuticos de Sevilla.</p>
+    <div class="actions"><a class="btn light" href="https://www.farmaceuticos.com/farmacias-de-guardia/sevilla/" target="_blank" rel="noopener">Buscador oficial</a><a class="btn ghost" href="tel:+34954979600">Llamar al Colegio</a></div>
+    <p class="src">También aparece en el cartel de la puerta de cualquier farmacia.</p>
+  </div>`;
   const next=[1,2,3,4,5].map(i=>{const d=new Date(ref);d.setDate(d.getDate()+i);const p=guardFor(d);return p?`<li><span>${cap(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric'}))}</span><a href="tel:+34${p[1]}">${p[0]}</a></li>`:''}).join('');
   const map='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Farmacia '+g[0]+', Marchena, Sevilla');
   return `<div class="guard">
