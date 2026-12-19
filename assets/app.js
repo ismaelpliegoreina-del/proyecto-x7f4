@@ -51,7 +51,9 @@ function openState(b,now=new Date()){
 const state=b=>{const s=openState(b);return `<span class="state ${s.open?'open':''}">${s.text}</span>`};
 const tel=n=>n.replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');
 
-function guardFor(date){return date.getFullYear()===2026&&date.getMonth()===11?PHARMACIES[GUARDS[date.getDate()]]:null}
+const GU={}, isoOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+Object.entries(GUARDS).forEach(([n,k])=>GU['2026-12-'+String(n).padStart(2,'0')]=k);
+function guardFor(date){return PHARMACIES[GU[isoOf(date)]]||null}
 function guardPanel(){
   const now=new Date(), ref=new Date(now);
   if(now.getHours()*60+now.getMinutes()<570) ref.setDate(ref.getDate()-1);
@@ -232,7 +234,10 @@ alta(){
     if(o.mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.mail.trim())) return bad('mail','El correo no parece correcto.');
     if(o.disc==='Otro'&&!(o.disc2||'').trim()) return bad('disc2','Escribe qué descuento quieres ofrecer.');
     if(!o.ok) return bad('ok','Marca la casilla para que podamos contactarte.');
-    altaListo(o,tel);
+    const btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Enviando…';
+    enviarAlta(o,tel).then(()=>{store.set('alta',{});altaEnviada(o)},m=>{btn.disabled=false;btn.textContent='Preparar solicitud';
+      if(m==='demasiadas_solicitudes'){$('#err').textContent='Ya hay varias solicitudes con este teléfono. Espera una hora o llámanos.';$('#err').hidden=false}
+      else altaListo(o,tel,'No hemos podido enviarla desde aquí. Puedes compartirla o copiarla y mandárnosla por otro medio.')});
   };
 },
 comercios(){merchant()}
@@ -241,7 +246,8 @@ screens.tarjeta=(f=>function(){f();const o=$('#optin');if(o)o.onchange=()=>{stor
 
 // Zona de comercios (demostración: los cambios duran hasta recargar la página)
 let me=null, tab='cobrar';
-BUSINESSES.forEach(b=>{const [n,sales,visits]=b.stats;b.panel={n,sales,visits,saved:sales*b.discount/100,log:[],offers:b.offer?[{title:b.offer.title,status:'Publicada'}]:[]}});
+const mkPanel=b=>{const [n,sales,visits]=b.stats;b.panel={n,sales,visits,saved:sales*b.discount/100,log:[],offers:b.offer?[{title:b.offer.title,status:'Publicada'}]:[]}};
+BUSINESSES.forEach(mkPanel);
 function merchant(){
   if(!me){
     view.innerHTML=top('Zona de comercios','Cobra a socios y publica tus ofertas')+`<div class="pad">
@@ -259,7 +265,19 @@ function merchant(){
   ({cobrar,ofertas,avisos:avisosPanel,resumen})[tab]($('#panel'),p);
 }
 
-function altaListo(o,tel){
+const SB='https://uyrvosvnrxdhjymdwtya.supabase.co', SBKEY='sb_publishable_wIQ1JVUgH4nZe9F3xMW18g_5eKfxLu0';
+const sbGet=t=>fetch(`${SB}/rest/v1/${t}`,{headers:{apikey:SBKEY},signal:AbortSignal.timeout(6000)}).then(r=>{if(!r.ok)throw 0;return r.json()});
+function enviarAlta(o,tel){
+  return fetch(`${SB}/rest/v1/rpc/enviar_solicitud`,{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(8000),
+    body:JSON.stringify({p:{...o,tel}})}).then(async r=>{if(!r.ok){const e=await r.json().catch(()=>({}));throw e.message||'error'}}).catch(e=>{throw typeof e==='string'?e:'error'});
+}
+function altaEnviada(o){
+  view.innerHTML=top('Solicitud enviada','Gracias, '+esc((o.who||'').split(' ')[0]))+`<div class="pad">
+  <div class="valid"><strong>Ya la tenemos</strong>${esc(o.name)} está en nuestra lista para revisar.</div>
+  <section><h3>Qué pasa después</h3><ol class="steps"><li>Revisamos tu solicitud.</li><li>Te llamamos para confirmar los datos y el descuento.</li><li>Tu ficha sale en la app.</li></ol></section>
+  <a class="btn line" href="#comercios">Volver a la zona de comercios</a></div>`;
+}
+function altaListo(o,tel,aviso){
   const line=(t,x)=>x&&String(x).trim()?`${t}: ${String(x).trim()}\n`:'';
   const text='Solicitud para Marchena Market\n'+line('Negocio',o.name)+line('Tipo',o.cat)+line('Qué ofrece',o.about)+line('Dirección',o.addr)+line('Horario',o.hours)+line('Contacto',o.who)+line('Teléfono',tel)+line('Correo',o.mail)+line('Descuento a socios',o.disc==='Otro'?o.disc2:o.disc)+line('Oferta de lanzamiento',o.offer);
   const enc=encodeURIComponent(text.trim());
@@ -267,7 +285,7 @@ function altaListo(o,tel){
     :CONTACTO.email?`<a class="btn" href="mailto:${CONTACTO.email}?subject=${encodeURIComponent('Solicitud para Marchena Market')}&body=${enc}">Enviar por correo</a>`
     :`<button class="btn" id="share">Compartir solicitud</button>`;
   view.innerHTML=top('Solicitud preparada','Falta enviarla')+`<div class="pad"><a class="back-link" href="#alta" id="edit">‹ Editar los datos</a>
-  <div class="valid"><strong>Casi está</strong>Envíala para que la revisemos.</div>
+  <div class="valid ${aviso?'warn':''}"><strong>${aviso?'Falta un paso':'Casi está'}</strong>${aviso||'Envíala para que la revisemos.'}</div>
   <div class="sol" aria-label="Resumen de la solicitud">${esc(text.trim())}</div>
   ${send}<button class="btn line" id="copy">Copiar el texto</button>
   ${CONTACTO.whatsapp||CONTACTO.email?'':'<p class="muted">Demostración: en la versión real, la solicitud llega directamente a nuestro panel.</p>'}
@@ -395,6 +413,26 @@ function route(){
 }
 view.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)toast(b.dataset.say)});
 addEventListener('hashchange',route);route();
+// Datos reales: si Supabase responde se usan; si no, siguen los de ejemplo del propio archivo.
+(async()=>{try{
+  const [ng,of,ev,fa,gu,pe]=await Promise.all(['negocios?select=*&order=created_at','ofertas?select=*','eventos?select=*&order=date,time','farmacias?select=*','guardias?select=*','peliculas?select=*'].map(sbGet));
+  if(!ng.length) return;
+  const sig=a=>JSON.stringify(a.map(({panel,stats,...r})=>r));
+  const base=Object.fromEntries(BUSINESSES.map(b=>[b.id,b.stats]));
+  const nb=ng.map(n=>{const x=of.find(f=>f.negocio_id===n.id);return {id:n.id,name:n.name,cat:n.cat,kind:n.kind,img:n.img,discount:n.discount,about:n.about,days:n.days,hours:n.hours,
+    offer:x?{title:x.title,text:x.text,until:x.until,img:x.img}:null,stats:base[n.id]||[0,0,0]}});
+  const ne=ev.map(e=>({id:e.id,date:e.date,time:(e.time||'').slice(0,5),title:e.title,place:e.place,type:e.type,img:e.img,price:e.price,about:e.about}));
+  const nf=pe.map(f=>({id:f.id,title:f.title,genre:f.genre,age:f.age,min:f.min,about:f.about,times:f.times}));
+  let changed=false;
+  if(sig(nb)!==sig(BUSINESSES)){const keep=me&&me.id;BUSINESSES.splice(0,BUSINESSES.length,...nb);BUSINESSES.forEach(mkPanel);if(keep)me=BUSINESSES.find(b=>b.id===keep)||null;changed=true}
+  if(JSON.stringify(ne)!==JSON.stringify(EVENTS)){EVENTS.splice(0,EVENTS.length,...ne);changed=true}
+  if(JSON.stringify(nf)!==JSON.stringify(FILMS)){FILMS.splice(0,FILMS.length,...nf);changed=true}
+  const np=Object.fromEntries(fa.map(f=>[f.id,[f.name,f.phone]]));
+  if(JSON.stringify(np)!==JSON.stringify(PHARMACIES)){Object.keys(PHARMACIES).forEach(k=>delete PHARMACIES[k]);Object.assign(PHARMACIES,np);changed=true}
+  const ng2=Object.fromEntries(gu.map(g=>[g.fecha,g.farmacia_id]));
+  if(JSON.stringify(ng2)!==JSON.stringify(GU)){Object.keys(GU).forEach(k=>delete GU[k]);Object.assign(GU,ng2);changed=true}
+  if(changed&&!/^#?(comercios|alta)/.test(location.hash)) route();
+}catch{}})();
 fetch('noticias.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(d=>{news=d;if(/^#?(hoy|noticias)?$/.test(location.hash))route()}).catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js');
 })();
