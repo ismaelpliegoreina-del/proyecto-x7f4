@@ -61,6 +61,14 @@ async function rtv() {
   } finally { await browser.close(); }
 }
 
+// Los fallos puntuales (web lenta, respuesta vacía) suelen pasar solos: se reintenta con pausa.
+async function retry(fn, tries = 3) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); }
+    catch (e) { if (i >= tries) throw e; console.warn(`  intento ${i} fallido: ${e.message}`); await new Promise(r => setTimeout(r, 20000 * i)); }
+  }
+}
+
 async function main() {
   const before = JSON.parse(await readFile('noticias.json', 'utf8').catch(() => '[]'));
   const jobs = WEBS.map(w => [w.name, async () => parseRss(await getText(w.url), w.name)]);
@@ -69,8 +77,11 @@ async function main() {
   const out = [];
   for (const [name, run] of jobs) {
     try {
-      const items = await run();
-      if (!items.length) throw new Error('lista vacía');
+      const items = await retry(async () => {
+        const r = await run();
+        if (!r.length) throw new Error('lista vacía');
+        return r;
+      });
       out.push(...items); ok++;
     } catch (e) { // si una fuente falla, se conserva lo que ya había
       console.warn(`${name}: ${e.message}`);
@@ -80,6 +91,13 @@ async function main() {
   out.sort((a, b) => b.date.localeCompare(a.date));
   console.log(out.map(n => `${n.source} | ${n.date.slice(0, 10)} | ${n.title}`).join('\n'));
   await writeFile('noticias.json', JSON.stringify(out, null, 1) + '\n');
-  if (!ok) throw new Error('Ninguna fuente ha respondido');
+  if (!ok) {
+    // Con las fuentes caídas se conservan las noticias anteriores y no se molesta con un aviso,
+    // salvo que lleven más de 3 días sin renovarse (señal de que algo se ha roto de verdad).
+    const newest = out[0]?.date ?? '';
+    const horas = newest ? (Date.now() - Date.parse(newest)) / 36e5 : Infinity;
+    if (horas > 72) throw new Error('Ninguna fuente responde y las noticias llevan más de 3 días sin actualizarse');
+    console.warn('Ninguna fuente ha respondido; se mantienen las noticias anteriores.');
+  }
 }
 if (process.argv[1]?.endsWith('noticias.mjs')) await main();
