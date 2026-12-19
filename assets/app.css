@@ -123,3 +123,7 @@ input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{b
 .sol{background:#fff;border:1.5px solid var(--linea);border-radius:14px;padding:14px;white-space:pre-line;font-size:14px;overflow-wrap:anywhere}
 .steps{list-style:decimal;padding-left:22px;display:grid;gap:8px;margin-top:8px}
 a.btn{text-decoration:none}
+
+.demo-login{border-top:1px solid var(--linea);padding-top:14px;display:grid;gap:12px}
+.demo-login summary{cursor:pointer;font-weight:700;color:var(--gris)}
+.demo-login .btn{width:100%}

@@ -119,3 +119,7 @@ begin
 end $$;
 revoke all on function public.enviar_solicitud(jsonb) from public;
 grant execute on function public.enviar_solicitud(jsonb) to anon, authenticated;
+
+-- Fase 2: acceso de comercios y cupones reales (aplicada como migración "fase_2_acceso_comercios_y_cupones")
+-- negocios.email_acceso: correo con el que entra el comercio; mi_comercio() lo vincula a su cuenta la primera vez.
+-- cupones: el cliente los pide con conseguir_cupon(negocio, dispositivo); solo el dueño del comercio los canjea con canjear_cupon().

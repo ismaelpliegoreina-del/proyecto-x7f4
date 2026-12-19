@@ -157,7 +157,13 @@ negocio(id){
   wam.value=`Hola, he visto vuestra ficha en Marchena Market${b.offer?' y quería preguntar por «'+b.offer.title+'»':''}.`;wam.oninput=link;link();
   go.onclick=()=>track(b.id,'wa');
   $('#wa').onclick=e=>{const h=$('#sheet').hidden=!$('#sheet').hidden;e.currentTarget.setAttribute('aria-expanded',!h);if(!h)wam.focus()};
-  const gc=$('#getc');if(gc)gc.onclick=()=>{coupons.unshift({code:newCode(b),biz:b.id,title:b.offer.title,until:b.offer.until,used:null});saveC();track(b.id,'cget');toast('Cupón guardado en tu tarjeta');screens.negocio(id)};
+  const gc=$('#getc');if(gc)gc.onclick=async()=>{gc.disabled=true;
+    try{const r=await rpc('conseguir_cupon',{p_negocio:b.id,p_device:device()});
+      if(!coupons.some(c=>c.code===r.code))coupons.unshift({code:r.code,biz:b.id,title:r.titulo,until:r.hasta,used:r.canjeado_at?Date.parse(r.canjeado_at):null,server:true});
+      saveC();track(b.id,'cget');toast('Cupón guardado en tu tarjeta');screens.negocio(id)}
+    catch(e){
+      if(e==='red'||e==='error'){coupons.unshift({code:newCode(b),biz:b.id,title:b.offer.title,until:b.offer.until,used:null});saveC();track(b.id,'cget');toast('Cupón guardado en tu tarjeta');screens.negocio(id);return}
+      gc.disabled=false;toast(e==='ya_usado'?'Ya usaste esta oferta':e==='sin_oferta'?'Esta oferta ya no está disponible':e==='demasiados_cupones'?'Has pedido muchos cupones. Prueba mañana.':'No se pudo conseguir el cupón')}};
 },
 agenda(){
   const r=EVENTS.filter(e=>evType==='Todo'||(evType==='Guardados'?saved.has(e.id):e.type===evType));
@@ -242,7 +248,13 @@ alta(){
 },
 comercios(){merchant()}
 };
-screens.tarjeta=(f=>function(){f();const o=$('#optin');if(o)o.onchange=()=>{store.set('optin',o.checked);toast(o.checked?'Avisos activados':'Avisos desactivados')}})(screens.tarjeta);
+async function syncCoupons(){
+  if(!coupons.some(c=>c.server)) return false;
+  try{const l=await rpc('mis_cupones',{p_device:device()});let ch=false;
+    l.forEach(x=>{const c=coupons.find(y=>y.code===x.code);if(c&&!c.used&&x.canjeado_at){c.used=Date.parse(x.canjeado_at);ch=true}});
+    if(ch)saveC();return ch}catch{return false}
+}
+screens.tarjeta=(f=>function(){f();syncCoupons().then(ch=>{if(ch&&location.hash==='#tarjeta')screens.tarjeta()});const o=$('#optin');if(o)o.onchange=()=>{store.set('optin',o.checked);toast(o.checked?'Avisos activados':'Avisos desactivados')}})(screens.tarjeta);
 
 // Zona de comercios (demostración: los cambios duran hasta recargar la página)
 let me=null, tab='cobrar';
@@ -250,22 +262,76 @@ const mkPanel=b=>{const [n,sales,visits]=b.stats;b.panel={n,sales,visits,saved:s
 BUSINESSES.forEach(mkPanel);
 function merchant(){
   if(!me){
-    view.innerHTML=top('Zona de comercios','Cobra a socios y publica tus ofertas')+`<div class="pad">
-    <label>Tu negocio<select id="who">${BUSINESSES.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select></label>
-    <button class="btn" id="enter">Entrar</button><p class="muted">En el producto final, cada comercio tendrá su usuario y contraseña.</p>
-    <a class="promo" href="#alta"><strong>¿Tu comercio aún no sale?</strong><span>Apúntalo en un minuto</span></a></div>`;
-    $('#enter').onclick=()=>{me=BUSINESSES.find(b=>b.id===$('#who').value);tab='cobrar';merchant()};return;
+    if(sess){
+      view.innerHTML=top('Zona de comercios','Entrando…')+'<div class="pad"><p class="muted">Comprobando tu comercio…</p></div>';
+      rpc('mi_comercio',{},true).then(r=>{
+        if(!r){view.innerHTML=top('Zona de comercios','Sin comercio asociado')+`<div class="pad"><div class="valid warn"><strong>Este correo no tiene comercio</strong>Si tu comercio ya está en Marchena Market, dinos con qué correo quieres entrar y lo vinculamos.</div><button class="btn line" id="out2">Entrar con otro correo</button></div>`;
+          $('#out2').onclick=()=>{sess=null;store.set('sess',null);merchant()};return}
+        me={id:r.id,name:r.name,discount:r.discount,stats:[0,0,0],offer:null};mkPanel(me);real=true;tab='cobrar';merchant();
+      },e=>{if(e==='sin_sesion'){sess=null;store.set('sess',null);return merchant()}
+        view.innerHTML=top('Zona de comercios','Sin conexión')+`<div class="pad"><div class="valid warn"><strong>No se pudo comprobar</strong>Revisa la conexión e inténtalo de nuevo.</div><button class="btn" id="retry">Reintentar</button></div>`;$('#retry').onclick=merchant});
+      return;
+    }
+    view.innerHTML=top('Zona de comercios','Cobra a socios y canjea cupones')+`<div class="pad stack">
+    <form id="lf" class="stack" novalidate><label>Tu correo<input name="email" type="email" inputmode="email" autocomplete="email" placeholder="tucomercio@correo.com"></label>
+    <p class="err" id="lerr" role="alert" hidden></p>
+    <button class="btn" type="submit">Enviarme el enlace para entrar</button></form>
+    <p class="muted">Sin contraseña: te mandamos un enlace al correo y al abrirlo entras. Funciona en el mismo móvil.</p>
+    <a class="promo" href="#alta"><strong>¿Tu comercio aún no sale?</strong><span>Apúntalo en un minuto</span></a>
+    <details class="demo-login"><summary>Probar la demostración con un comercio de ejemplo</summary>
+      <label>Tu negocio<select id="who">${BUSINESSES.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select></label>
+      <button class="btn line" id="enter">Entrar a la demostración</button>
+      <p class="muted">La demostración no guarda nada real: sus cupones, avisos y cifras son de ejemplo.</p></details></div>`;
+    $('#enter').onclick=()=>{me=BUSINESSES.find(b=>b.id===$('#who').value);real=false;tab='cobrar';merchant()};
+    $('#lf').onsubmit=e=>{e.preventDefault();const em=e.target.email.value.trim().toLowerCase(),er=$('#lerr'),bt=e.target.querySelector('button');
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){er.textContent='Escribe un correo válido.';er.hidden=false;e.target.email.focus();return}
+      er.hidden=true;bt.disabled=true;bt.textContent='Enviando…';
+      pedirEnlace(em).then(()=>{view.innerHTML=top('Revisa tu correo','Te hemos enviado un enlace')+`<div class="pad stack"><div class="valid"><strong>Enlace enviado</strong>Mira la bandeja de ${esc(em)} (y el correo no deseado) y ábrelo en este mismo móvil.</div><button class="link" id="again">Usar otro correo</button></div>`;$('#again').onclick=merchant},
+        m=>{bt.disabled=false;bt.textContent='Enviarme el enlace para entrar';
+          er.textContent=m==='over_email_send_rate_limit'||m==='over_request_rate_limit'?'Se han pedido muchos enlaces. Espera unos minutos y prueba otra vez.':m==='red'?'Sin conexión. Inténtalo de nuevo.':'No hemos podido enviar el enlace. Inténtalo en unos minutos.';er.hidden=false})};
+    return;
   }
   const p=me.panel;
   view.innerHTML=top(me.name,`Descuento a socios: ${me.discount} %`)+`<div class="pad">
-  <div class="tabs">${[['cobrar','Cobrar'],['ofertas','Ofertas'],['avisos','Avisos'],['resumen','Resumen']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===tab}">${v}</button>`).join('')}</div>
+  ${real?'':`<div class="tabs">${[['cobrar','Cobrar'],['ofertas','Ofertas'],['avisos','Avisos'],['resumen','Resumen']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===tab}">${v}</button>`).join('')}</div>`}
   <div id="panel" class="stack"></div><button class="link" id="out">Salir de ${me.name}</button></div>`;
   view.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;merchant()});
-  $('#out').onclick=()=>{me=null;merchant()};
-  ({cobrar,ofertas,avisos:avisosPanel,resumen})[tab]($('#panel'),p);
+  $('#out').onclick=()=>{if(real){sess=null;store.set('sess',null);real=false}me=null;merchant()};
+  ({cobrar,ofertas,avisos:avisosPanel,resumen})[real?'cobrar':tab]($('#panel'),p);
+  if(real)$('#panel').insertAdjacentHTML('afterend','<p class="muted">Ofertas, avisos y resumen llegarán en la próxima versión.</p>');
 }
 
 const SB='https://uyrvosvnrxdhjymdwtya.supabase.co', SBKEY='sb_publishable_wIQ1JVUgH4nZe9F3xMW18g_5eKfxLu0';
+let sess=store.get('sess',null), real=false;
+const device=()=>{let d=store.get('device',null);if(!d){d=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)+'0000000000');store.set('device',d)}return d};
+async function token(){
+  if(!sess) return null;
+  if(sess.exp*1000-Date.now()<60000){
+    try{const r=await fetch(`${SB}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:sess.rt}),signal:AbortSignal.timeout(8000)});
+      if(!r.ok) throw 0; const j=await r.json(); sess={at:j.access_token,rt:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1000)+j.expires_in}; store.set('sess',sess)}
+    catch{sess=null;store.set('sess',null);return null}
+  }
+  return sess.at;
+}
+async function rpc(name,args,auth){
+  const h={apikey:SBKEY,'Content-Type':'application/json'};
+  if(auth){const t=await token();if(!t) throw 'sin_sesion';h.Authorization='Bearer '+t}
+  let r;try{r=await fetch(`${SB}/rest/v1/rpc/${name}`,{method:'POST',headers:h,signal:AbortSignal.timeout(8000),body:JSON.stringify(args||{})})}catch{throw 'red'}
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw e.message||'error'}
+  return r.json();
+}
+async function pedirEnlace(email){
+  let r;try{r=await fetch(`${SB}/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:true}),signal:AbortSignal.timeout(10000)})}catch{throw 'red'}
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw (e.error_code||e.msg||'error')}
+}
+// Vuelta desde el enlace del correo: la sesión llega en la parte # de la dirección
+function recogerSesion(){
+  const h=location.hash;if(!/access_token=|error_code=|error=/.test(h)) return;
+  const q=new URLSearchParams(h.replace(/^#\/?/,''));
+  history.replaceState(null,'',location.pathname+'#comercios');
+  if(q.get('access_token')){sess={at:q.get('access_token'),rt:q.get('refresh_token'),exp:+q.get('expires_at')||Math.floor(Date.now()/1000)+(+q.get('expires_in')||3600)};store.set('sess',sess);toast('Has entrado')}
+  else toast('El enlace ha caducado o ya se usó. Pide otro.');
+}
 const sbGet=t=>fetch(`${SB}/rest/v1/${t}`,{headers:{apikey:SBKEY},signal:AbortSignal.timeout(6000)}).then(r=>{if(!r.ok)throw 0;return r.json()});
 function enviarAlta(o,tel){
   return fetch(`${SB}/rest/v1/rpc/enviar_solicitud`,{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(8000),
@@ -303,15 +369,29 @@ function cobrar(el,p){
   let stream=null,alive=true;
   const stop=()=>{alive=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}};
   const home=()=>{stop();el.innerHTML=`<button class="scanner" id="scan"><span class="frame"></span>Escanear tarjeta del socio</button>
-    <button class="link" id="fake">No tengo cámara: simular lectura</button>
+    ${real?'':'<button class="link" id="fake">No tengo cámara: simular lectura</button>'}
     <section class="stack"><h3>¿Viene con un cupón?</h3><label>Código del cupón<input id="cc" placeholder="ARR-7KQ2" autocapitalize="characters" autocomplete="off" spellcheck="false"></label><button class="btn line" id="cgo">Canjear cupón</button></section>`;
-    $('#scan').onclick=camera;$('#fake').onclick=()=>found(CARD);
+    $('#scan').onclick=camera;if($('#fake'))$('#fake').onclick=()=>found(CARD);
     const go=()=>redeem($('#cc').value);$('#cgo').onclick=go;$('#cc').onkeydown=e=>{if(e.key==='Enter')go()}};
   const bad=msg=>{stop();el.innerHTML=`<div class="valid warn"><strong>No se puede canjear</strong>${esc(msg)}</div><button class="btn" id="back">Volver</button>`;$('#back').onclick=home};
-  const redeem=raw=>{
+  const redeem=async raw=>{
     stop();
-    const code=String(raw||'').trim().toUpperCase().replace(/^MARCHENA-CUPON-/,''), c=coupons.find(x=>x.code===code);
+    const code=String(raw||'').trim().toUpperCase().replace(/^MARCHENA-CUPON-/,'');
     if(!code){toast('Escribe el código del cupón');return}
+    if(real){
+      el.innerHTML='<p class="muted">Comprobando el cupón…</p>';
+      let r;try{r=await rpc('canjear_cupon',{p_code:code,p_solo_ver:true},true)}catch(e){return bad(e==='sin_sesion'?'Tu sesión ha caducado. Sal y vuelve a entrar.':'No se pudo comprobar el cupón. Revisa la conexión.')}
+      if(r.estado==='no_existe') return bad('No encontramos ese cupón. Revisa el código.');
+      if(r.estado==='otro_comercio') return bad('Ese cupón no es de tu comercio.');
+      if(r.estado==='usado') return bad('Ya se usó el '+when(Date.parse(r.cuando))+'.');
+      if(r.estado==='caducado') return bad('Caducó el '+day(r.hasta,{day:'numeric',month:'long'})+'.');
+      el.innerHTML=`<div class="valid"><strong>Cupón válido</strong>${esc(r.titulo)}</div><p class="muted">Hasta el ${day(r.hasta,{day:'numeric',month:'long'})}. Al canjearlo dejará de valer.</p>
+        <button class="btn" id="ok">Canjear cupón</button><button class="link" id="back">Cancelar</button>`;
+      $('#back').onclick=home;
+      $('#ok').onclick=async()=>{$('#ok').disabled=true;try{const x=await rpc('canjear_cupon',{p_code:code},true);if(x.estado==='canjeado'){toast('Cupón canjeado');home()}else bad(x.estado==='usado'?'Alguien acaba de canjearlo.':'No se pudo canjear.')}catch{bad('No se pudo canjear. Revisa la conexión y comprueba el cupón otra vez.')}};
+      return;
+    }
+    const c=coupons.find(x=>x.code===code);
     if(!c) return bad('No encontramos ese cupón. Revisa el código.');
     if(c.biz!==me.id) return bad('Ese cupón es de '+bizName(c.biz)+', no de tu comercio.');
     if(c.used) return bad('Ya se usó el '+when(c.used)+'.');
@@ -405,6 +485,7 @@ function resumen(el,p){
 }
 
 function route(){
+  recogerSesion();
   const [s,id]=(location.hash.slice(1)||'hoy').split('/'), name=screens[s]?s:'hoy';
   view.className=name; screens[name](id);
   const current={negocio:'negocios',evento:'agenda',cine:'agenda',noticias:'hoy',peli:'agenda',alta:'comercios'}[name]||name;
