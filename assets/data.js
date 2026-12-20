@@ -120,6 +120,8 @@ const FLASH_SEED = [
   {biz:'pasteleria', title:'Pasteles del día, 2x1', price:'2x1', hours:1.5}
 ];
 const EVENTS = [
+  {id:'noche-flamenca', date:'2026-12-20', time:'23:30', title:'Noche flamenca de Navidad', place:'Patio de El Arriate', type:'Música', img:'guitar', price:'Entrada libre',
+   about:'Cante y guitarra para cerrar el domingo. Evento de prueba para la demostración.'},
   {id:'zambomba', date:'2026-12-19', time:'21:00', title:'Zambomba flamenca', place:'Patio de El Arriate', type:'Música', img:'guitar', price:'Entrada libre',
    about:'Villancicos flamencos alrededor de la candela. Pestiños y anís para quien se anime a cantar.'},
   {id:'mercado', date:'2026-12-20', time:'11:00', title:'Mercado navideño', place:'Plaza del pueblo', type:'Mercado', img:'market', price:'Entrada libre',
