@@ -38,7 +38,9 @@ function ensureGifts(){
     coupons.unshift({code:newCode(x),biz:x.id,title:'Regalo de cumpleaños: '+x.cumple,until,kind:'cumple',year:y});ch=true});
   if(ch) saveC(); return ch;
 }
-const flashRow=f=>`<li><a class="news flash" href="#negocio/${f.biz}"><strong>${esc(f.title)} <em>${esc(f.price)}</em></strong><span>${esc(bizName(f.biz))}, hasta las ${hm(f.until)}</span></a></li>`;
+const left=t=>{const m=Math.max(1,Math.round((t-Date.now())/6e4));return m<60?{urgent:true,text:`Quedan ${m} min`}:m<180?{urgent:false,text:`Quedan ${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`}:{urgent:false,text:'Hasta las '+hm(t)}};
+const flashCard=f=>{const b=BUSINESSES.find(x=>x.id===f.biz)||{},l=left(f.until);
+  return `<a class="flashcard" href="#negocio/${f.biz}"><span class="ph">${img(b.img||'market',f.title)}<b class="price">${esc(f.price)}</b><i class="left ${l.urgent?'urgent':''}">${l.text}</i></span><strong>${esc(f.title)}</strong><span class="by">${esc(b.name||'')}${b.addr?', '+esc(b.addr.replace(/^(C\/|Av\.|Ctra\.)\s*/,'')):''}</span></a>`};
 function push(a){
   if(!optin()) return;
   document.querySelectorAll('.push').forEach(x=>x.remove());
@@ -131,10 +133,11 @@ const screens={
 hoy(){
   const d=new Date(), h=d.getHours(), hello=h>=6&&h<14?'Buenos días':h>=14&&h<21?'Buenas tardes':'Buenas noches';
   view.innerHTML=`<header class="hero"><div><p>${cap(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}</p><h2>${hello}, Marchena</h2></div>${skyline()}</header>
-  <div class="pad"><a class="searchbar" href="#negocios" data-search>Buscar un comercio: pan, flores, llaves…</a>${guardPanel()}
+  <div class="pad"><a class="searchbar" href="#negocios" data-search>Buscar un comercio: pan, flores, llaves…</a>
+  ${flashAll().length?`<section class="flashsec"><div class="head"><h3><span class="dot" aria-hidden="true"></span>Última hora</h3><span class="muted">Solo por hoy</span></div><div class="rail">${flashAll().map(flashCard).join('')}</div></section>`:''}
+  ${guardPanel()}
   ${optin()&&avisos.length?`<section><div class="head"><h3>Avisos de tus comercios</h3></div><ul class="list">${avisos.slice(0,3).map(a=>`<li><a class="news" href="#negocio/${a.biz}"><strong>${esc(a.text)}</strong><span>${esc(bizName(a.biz))}, ${when(a.at)}</span></a></li>`).join('')}</ul></section>`:''}
   ${news.length?`<section><div class="head"><h3>Noticias</h3><a href="#noticias">Ver todas</a></div><ul class="list">${frontNews().map(newsRow).join('')}</ul></section>`:''}
-  ${flashAll().length?`<section><div class="head"><h3>Última hora</h3></div><ul class="list">${flashAll().slice(0,4).map(flashRow).join('')}</ul></section>`:''}
   <section><div class="head"><h3>Ofertas de la semana</h3><a href="#negocios">Ver negocios</a></div>
     <div class="rail">${BUSINESSES.filter(b=>b.offer).map(b=>`<a class="offer" href="#negocio/${b.id}">${img(b.offer.img,b.offer.title)}<strong>${b.offer.title}</strong><span>${b.name}</span></a>`).join('')}</div></section>
   <section><div class="head"><h3>En el cine</h3><a href="#cine">Ver cartelera</a></div>
@@ -177,7 +180,7 @@ negocio(id){
   <div class="actions three"><button class="btn" id="call">Llamar</button><button class="btn line" id="wa" aria-expanded="false">WhatsApp</button><a class="btn line" id="maps" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.name+', '+(b.addr?b.addr+', ':'')+'Marchena, Sevilla')}">Cómo llegar</a></div>
   <div class="sheet" id="sheet" hidden><label>Tu mensaje<textarea id="wam" rows="3" maxlength="200"></textarea></label><a class="btn" id="wago" target="_blank" rel="noopener">Abrir WhatsApp</a><p class="muted">Demostración: en la app real se abre directamente el chat de ${b.name}.</p></div>
   ${b.offer?`<div class="ticket"><strong>${b.offer.title}</strong><p>${b.offer.text}</p><small>Hasta el ${day(b.offer.until,{day:'numeric',month:'long'})}</small></div>${activeCoupon(b)?couponCard(activeCoupon(b)):`<button class="btn" id="getc">Conseguir cupón de esta oferta</button>`}`:''}
-  ${flashAll().filter(f=>f.biz===b.id).map(f=>`<div class="ticket flash"><strong>Última hora: ${esc(f.title)}</strong><p>${esc(f.price)}. Hasta las ${hm(f.until)}, mientras queden.</p></div>`).join('')}
+  ${flashAll().filter(f=>f.biz===b.id).map(f=>`<div class="flashbox"><b class="price">${esc(f.price)}</b><div><small>Última hora</small><strong>${esc(f.title)}</strong><span class="left ${left(f.until).urgent?'urgent':''}">${left(f.until).text}, mientras queden</span></div></div>`).join('')}
   <a class="promo" href="#tarjeta"><strong>${b.discount} % para socios</strong><span>Enseña tu tarjeta al pagar</span></a>
   ${b.sellos?`<section><h3>Tarjeta de sellos</h3>${stampsHtml(b.sellos.n,SL[b.id]||0)}<p class="muted">Llevas ${SL[b.id]||0} de ${b.sellos.n}. Al completarla: ${esc(b.sellos.premio.toLowerCase())}. Te ponen un sello al pagar con tu tarjeta, uno al día.</p></section>`:''}
   ${b.cumple?`<a class="promo" href="#tarjeta"><strong>Regalo de cumpleaños</strong><span>${esc(b.cumple)}. Añade tu cumpleaños en tu tarjeta.</span></a>`:''}
@@ -520,11 +523,11 @@ function flashPanel(el){
   <label>Qué ofreces<input id="ft" maxlength="50" placeholder="Bollería del día a mitad de precio" ${left?'':'disabled'}></label>
   <label>Precio o descuento<input id="fp" maxlength="20" placeholder="-50 % o 2 €" ${left?'':'disabled'}></label>
   <label>Hasta cuándo<select id="fd" ${left?'':'disabled'}><option value="close">Hasta el cierre</option><option value="2">2 horas</option><option value="4">4 horas</option></select></label>
-  <div class="ticket flash"><strong id="fpt"></strong><p id="fpd"></p></div>
+  <div class="flashbox"><b class="price" id="fpp">Precio</b><div><small>Última hora</small><strong id="fpt"></strong><span class="left">Mientras queden</span></div></div>
   <button class="btn" id="fgo" ${left?'':'disabled'}>Publicar ahora</button>
   <p class="muted">${left?`Puedes publicar ${left} más hoy.`:'Ya has publicado 3 hoy. Mañana podrás más.'}</p>
   <h3>Activas ahora</h3><ul class="plain">${mine.map(f=>`<li><span><strong>${esc(f.title)}</strong><br><small class="muted">${esc(f.price)}, hasta las ${hm(f.until)}</small></span><button class="link" data-fdel="${f.id}">Retirar</button></li>`).join('')||'<li class="empty">No tienes ninguna activa.</li>'}</ul>`;
-  const prev=()=>{$('#fpt').textContent='Última hora: '+($('#ft').value||'así se verá tu oferta');$('#fpd').textContent=($('#fp').value||'Precio')+'. Mientras queden.'};
+  const prev=()=>{$('#fpt').textContent=$('#ft').value||'Así se verá tu oferta';$('#fpp').textContent=$('#fp').value||'Precio'};
   $('#ft').oninput=$('#fp').oninput=prev;prev();
   el.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>{const id=b.dataset.fdel,i=FL.findIndex(f=>f.id===id);if(i>=0){FL.splice(i,1);saveFL()}else{const j=SEED_FLASH.findIndex(f=>f.id===id);if(j>=0)SEED_FLASH.splice(j,1)}toast('Retirada');flashPanel(el)});
   $('#fgo').onclick=()=>{const t=$('#ft').value.trim(),pr=$('#fp').value.trim();

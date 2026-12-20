@@ -116,7 +116,8 @@ const BUSINESSES = [
 const FLASH_SEED = [
   {biz:'olivos', title:'Bollería del día a mitad de precio', price:'-50 %', hours:2},
   {biz:'taberna', title:'Croquetas caseras', price:'2 € la ración', hours:3},
-  {biz:'fruteria', title:'Naranjas de la vega, 3 kilos', price:'3 €', hours:4}
+  {biz:'fruteria', title:'Naranjas de la vega, 3 kilos', price:'3 €', hours:4},
+  {biz:'pasteleria', title:'Pasteles del día, 2x1', price:'2x1', hours:1.5}
 ];
 const EVENTS = [
   {id:'zambomba', date:'2026-12-19', time:'21:00', title:'Zambomba flamenca', place:'Patio de El Arriate', type:'Música', img:'guitar', price:'Entrada libre',
