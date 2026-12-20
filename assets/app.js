@@ -113,7 +113,7 @@ const todayCard=e=>{const [a,m]=e.time.split(':'),h=new Date().getHours()+new Da
 const eventRow=e=>`<li><a class="event" href="#evento/${e.id}"><time datetime="${e.date}"><b>${day(e.date,{day:'numeric'})}</b>${day(e.date,{weekday:'short'}).replace('.','')}</time>
   <span><strong>${e.title}</strong>${e.time} en ${e.place}</span>${img(e.img,'','mini')}</a></li>`;
 const bizRow=b=>`<li><a class="biz" href="#negocio/${b.id}">${img(b.img,'','thumb')}<span><strong>${b.name}</strong>${b.kind}<br>${state(b)}</span><em>${b.discount}&nbsp;%<small>socios</small></em></a></li>`;
-const poster=(f,cls='')=>`<span class="poster ${cls}"><img src="assets/img/cine-${f.id}.svg" alt=""><b>${f.title}</b></span>`;
+const poster=(f,cls='')=>`<span class="poster ${cls}"><img src="assets/img/cine-${f.id}.svg" alt="" onerror="this.style.visibility='hidden'"><b>${f.title}</b></span>`;
 const dayKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const sessions=(f,d)=>{const now=new Date(),t=now.toTimeString().slice(0,5);return (f.times[d.getDay()]||[]).map(h=>({h,past:dayKey(d)===dayKey(now)&&h<=t}))};
 const agendaSwitch=cur=>`<div class="tabs two"><a href="#agenda" ${cur==='agenda'?'aria-current="page"':''}>Planes</a><a href="#cine" ${cur==='cine'?'aria-current="page"':''}>Cine</a></div>`;
@@ -320,7 +320,7 @@ function merchant(){
       rpc('mi_comercio',{},true).then(r=>{
         if(!r){view.innerHTML=top('Zona de comercios','Sin comercio asociado')+`<div class="pad"><div class="valid warn"><strong>Este correo no tiene comercio</strong>Si tu comercio ya está en Marchena Market, dinos con qué correo quieres entrar y lo vinculamos.</div><button class="btn line" id="out2">Entrar con otro correo</button></div>`;
           $('#out2').onclick=()=>{sess=null;store.set('sess',null);merchant()};return}
-        me={id:r.id,name:r.name,discount:r.discount,stats:[0,0,0],offer:null};mkPanel(me);real=true;tab='cobrar';merchant();
+        me={id:r.id,name:r.name,discount:r.discount,tipo:r.tipo||'comercio',days:r.days||[],hours:r.hours||[],stats:[0,0,0],offer:null,sellos:r.sellos_n?{n:r.sellos_n,premio:r.sellos_premio||''}:null,cumple:r.cumple_regalo||null};mkPanel(me);real=true;tab=me.tipo==='cine'?'cartelera':'cobrar';merchant();
       },e=>{if(e==='sin_sesion'){sess=null;store.set('sess',null);return merchant()}
         view.innerHTML=top('Zona de comercios','Sin conexión')+`<div class="pad"><div class="valid warn"><strong>No se pudo comprobar</strong>Revisa la conexión e inténtalo de nuevo.</div><button class="btn" id="retry">Reintentar</button></div>`;$('#retry').onclick=merchant});
       return;
@@ -344,14 +344,16 @@ function merchant(){
           er.textContent=m==='over_email_send_rate_limit'||m==='over_request_rate_limit'?'Se han pedido muchos enlaces. Espera unos minutos y prueba otra vez.':m==='red'?'Sin conexión. Inténtalo de nuevo.':'No hemos podido enviar el enlace. Inténtalo en unos minutos.';er.hidden=false})};
     return;
   }
-  const p=me.panel;
-  view.innerHTML=top(me.name,`Descuento a socios: ${me.discount} %`)+`<div class="pad">
-  ${real?'':`<div class="tabs six">${[['cobrar','Cobrar'],['ofertas','Ofertas'],['flash','Última hora'],['fidel','Fidelización'],['avisos','Avisos'],['resumen','Resumen']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===tab}">${v}</button>`).join('')}</div>`}
+  const p=me.panel, cine=real&&me.tipo==='cine';
+  const TABS=real?(cine?[['cartelera','Cartelera']]:[['cobrar','Cobrar'],['ofertas','Ofertas'],['flash','Última hora'],['horario','Horario'],['fidel','Fidelización']]):[['cobrar','Cobrar'],['ofertas','Ofertas'],['flash','Última hora'],['fidel','Fidelización'],['avisos','Avisos'],['resumen','Resumen']];
+  view.innerHTML=top(me.name,cine?'Cartelera del cine':`Descuento a socios: ${me.discount} %`)+`<div class="pad">
+  ${TABS.length>1?`<div class="tabs six">${TABS.map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===tab}">${v}</button>`).join('')}</div>`:''}
   <div id="panel" class="stack"></div><button class="link" id="out">Salir de ${me.name}</button></div>`;
   view.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;merchant()});
   $('#out').onclick=()=>{if(real){sess=null;store.set('sess',null);real=false}me=null;merchant()};
-  ({cobrar,ofertas,flash:flashPanel,fidel:fidelPanel,avisos:avisosPanel,resumen})[real?'cobrar':tab]($('#panel'),p);
-  if(real)$('#panel').insertAdjacentHTML('afterend','<p class="muted">Ofertas, última hora, fidelización, avisos y resumen llegarán en la próxima versión.</p>');
+  const PAN=real?{cobrar,ofertas:rOfertas,flash:rFlash,horario:rHorario,fidel:fidelPanel,cartelera:rCartelera}:{cobrar,ofertas,flash:flashPanel,fidel:fidelPanel,avisos:avisosPanel,resumen};
+  PAN[TABS.some(t=>t[0]===tab)?tab:TABS[0][0]]($('#panel'),p);
+  if(real&&!cine)$('#panel').insertAdjacentHTML('afterend','<p class="muted">Avisos a socios y resumen llegarán cuando abramos el registro de socios.</p>');
 }
 
 const SB='https://uyrvosvnrxdhjymdwtya.supabase.co', SBKEY='sb_publishable_wIQ1JVUgH4nZe9F3xMW18g_5eKfxLu0';
@@ -557,9 +559,11 @@ function fidelPanel(el){
   $('#fsave').onclick=()=>{
     if($('#son').checked&&!$('#sp').value.trim()){toast('Escribe el premio de la tarjeta de sellos');$('#sp').focus();return}
     if($('#con').checked&&!$('#cp').value.trim()){toast('Escribe el regalo de cumpleaños');$('#cp').focus();return}
-    me.sellos=$('#son').checked?{n:+$('#sn').value,premio:$('#sp').value.trim()}:null;
-    me.cumple=$('#con').checked?$('#cp').value.trim():null;
+    const ns=$('#son').checked?{n:+$('#sn').value,premio:$('#sp').value.trim()}:null, nc=$('#con').checked?$('#cp').value.trim():null;
+    if(real){act('guardar_fidelizacion',{p_sellos_n:ns?ns.n:null,p_premio:ns?ns.premio:null,p_cumple:nc},'Guardado',()=>{me.sellos=ns;me.cumple=nc;fidelPanel(el)});return}
+    me.sellos=ns;me.cumple=nc;
     toast('Guardado');fidelPanel(el)};
+  if(real)el.insertAdjacentHTML('beforeend','<p class="muted">Ya queda guardado. Empezará a funcionar cuando abramos el registro de socios.</p>');
 }
 function avisosPanel(el,p){
   const week=Date.now()-7*864e5, sent=avisos.filter(a=>a.biz===me.id&&a.at>week).length, left=Math.max(0,2-sent), reach=Math.round(p.visits*.8/10)*10;
@@ -585,6 +589,109 @@ function resumen(el,p){
   $('#rst').onclick=()=>{coupons.length=0;avisos.length=0;Object.keys(SL).forEach(k=>delete SL[k]);SL.arriate=6;Object.keys(SD).forEach(k=>delete SD[k]);FL.length=0;saveSL();saveFL();store.set('bday',null);Object.keys(EV).forEach(k=>delete EV[k]);saveC();saveA();store.set('ev',EV);toast('Demostración reiniciada');merchant()};
 }
 
+// Paneles reales del comercio (guardan en Supabase)
+const ERR={titulo_invalido:'El título es demasiado corto o demasiado largo.',texto_largo:'Algún texto es demasiado largo.',fecha_invalida:'Elige una fecha entre hoy y dentro de seis meses.',demasiadas_ofertas:'Ya tienes 3 ofertas. Retira una para añadir otra.',precio_invalido:'Escribe el precio o el descuento (máximo 20 caracteres).',hora_invalida:'El fin debe estar entre 10 minutos y 14 horas desde ahora.',limite_diario:'Ya has publicado 3 hoy. Mañana podrás más.',dias_invalidos:'Revisa los días.',horas_invalidas:'Revisa las horas: en orden, sin solaparse y con formato 18:30.',sellos_invalidos:'Elige entre 3 y 20 sellos y escribe el premio.',duracion_invalida:'La duración debe estar entre 20 y 400 minutos.',no_existe:'Ya no existe.',red:'Sin conexión. Inténtalo de nuevo.',sin_comercio:'Esta cuenta no tiene comercio.'};
+function act(name,args,okMsg,after){
+  return rpc(name,args,true).then(r=>{if(okMsg)toast(okMsg);after&&after(r);return true},e=>{
+    if(e==='sin_sesion'){sess=null;store.set('sess',null);real=false;me=null;toast('Tu sesión ha caducado. Vuelve a entrar.');return merchant()}
+    toast(ERR[e]||'No se pudo guardar. Inténtalo de nuevo.');return false});
+}
+const loading=el=>{el.innerHTML='<p class="muted">Cargando…</p>'};
+const failed=(el,again)=>{el.innerHTML='<div class="valid warn"><strong>No se pudo cargar</strong>Revisa la conexión.</div><button class="btn line" id="again">Reintentar</button>';$('#again').onclick=again};
+function rOfertas(el){
+  loading(el);
+  rpc('mis_ofertas',{},true).then(l=>{
+    const vivas=l.filter(o=>!o.until||o.until>=today());
+    el.innerHTML=`<ul class="plain">${vivas.map(o=>`<li><span><strong>${esc(o.title)}</strong><br><small class="${o.estado==='publicada'?'ok':'wait'}">${o.estado==='publicada'?'Publicada':'Pendiente de revisión'}, hasta el ${day(o.until,{day:'numeric',month:'long'})}</small></span><button class="link" data-del="${o.id}">Retirar</button></li>`).join('')||'<li class="empty">No tienes ofertas. Escribe la primera aquí abajo.</li>'}</ul>
+    <h3>Nueva oferta</h3><label>Título<input id="t" maxlength="80" placeholder="Desayuno completo a 3 €"></label>
+    <label>Condiciones<input id="d" maxlength="200" placeholder="De lunes a viernes hasta las 11"></label>
+    <label>Válida hasta<input id="h" type="date" min="${today()}" value="${isoOf(new Date(Date.now()+14*864e5))}"></label>
+    <div class="ticket"><strong id="pt"></strong><p id="pd"></p><small>${esc(me.name)}</small></div>
+    <button class="btn" id="send">Enviar para revisión</button><p class="muted">Puedes tener hasta 3 ofertas a la vez. Las publicamos cuando las revisemos, con el mismo diseño que las demás.</p>`;
+    const prev=()=>{$('#pt').textContent=$('#t').value||'Así se verá el título';$('#pd').textContent=$('#d').value||'Y aquí las condiciones.'};
+    $('#t').oninput=$('#d').oninput=prev;prev();
+    el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>act('retirar_oferta',{p_id:b.dataset.del},'Oferta retirada',()=>rOfertas(el)));
+    $('#send').onclick=()=>{const t=$('#t').value.trim();if(t.length<4){toast('Escribe un título para la oferta');$('#t').focus();return}
+      if(!$('#h').value){toast('Elige hasta cuándo vale');return}
+      $('#send').disabled=true;act('proponer_oferta',{p_title:t,p_text:$('#d').value.trim(),p_until:$('#h').value},null,r=>{toast(r&&r.estado==='publicada'?'Oferta publicada':'Enviada para revisión');rOfertas(el)}).then(ok=>{if(!ok&&$('#send'))$('#send').disabled=false})};
+  },()=>failed(el,()=>rOfertas(el)));
+}
+function rFlash(el){
+  loading(el);
+  rpc('mis_ultima_hora',{},true).then(r=>{
+    const left3=Math.max(0,3-r.hoy);
+    el.innerHTML=`<p class="muted">Para lo que te sobra hoy: pan, fruta, tapas. Sale en Hoy y en tu ficha hasta que acabe el tiempo.</p>
+    <label>Qué ofreces<input id="ft" maxlength="50" placeholder="Bollería del día a mitad de precio" ${left3?'':'disabled'}></label>
+    <label>Precio o descuento<input id="fp" maxlength="20" placeholder="-50 % o 2 €" ${left3?'':'disabled'}></label>
+    <label>Hasta cuándo<select id="fd" ${left3?'':'disabled'}><option value="1">1 hora</option><option value="2" selected>2 horas</option><option value="4">4 horas</option><option value="8">8 horas</option></select></label>
+    <div class="flashbox"><b class="price" id="fpp">Precio</b><div><small>Última hora</small><strong id="fpt"></strong><span class="left">Mientras queden</span></div></div>
+    <button class="btn" id="fgo" ${left3?'':'disabled'}>Publicar ahora</button>
+    <p class="muted">${left3?`Puedes publicar ${left3} más hoy.`:'Ya has publicado 3 hoy. Mañana podrás más.'}</p>
+    <h3>Activas ahora</h3><ul class="plain">${r.activas.map(f=>`<li><span><strong>${esc(f.title)}</strong><br><small class="muted">${esc(f.price)}, hasta las ${hm(f.until)}</small></span><button class="link" data-fdel="${f.id}">Retirar</button></li>`).join('')||'<li class="empty">No tienes ninguna activa.</li>'}</ul>`;
+    const prev=()=>{$('#fpt').textContent=$('#ft').value||'Así se verá tu oferta';$('#fpp').textContent=$('#fp').value||'Precio'};
+    $('#ft').oninput=$('#fp').oninput=prev;prev();
+    el.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>act('retirar_ultima_hora',{p_id:b.dataset.fdel},'Retirada',()=>{const i=SEED_FLASH.findIndex(f=>f.id===b.dataset.fdel);if(i>=0)SEED_FLASH.splice(i,1);rFlash(el)}));
+    $('#fgo').onclick=()=>{const t=$('#ft').value.trim(),pr=$('#fp').value.trim();
+      if(t.length<4){toast('Escribe qué ofreces');$('#ft').focus();return}
+      if(!pr){toast('Escribe el precio o el descuento');$('#fp').focus();return}
+      $('#fgo').disabled=true;
+      act('publicar_ultima_hora',{p_title:t,p_price:pr,p_hasta:new Date(Date.now()+(+$('#fd').value)*36e5).toISOString()},'Publicada',id=>{SEED_FLASH.push({id,biz:me.id,title:t,price:pr,until:Date.now()+(+$('#fd').value)*36e5});rFlash(el)}).then(ok=>{if(!ok&&$('#fgo'))$('#fgo').disabled=false})};
+  },()=>failed(el,()=>rFlash(el)));
+}
+const toT=x=>String(Math.floor(x)).padStart(2,'0')+':'+String(Math.round((x%1)*60)).padStart(2,'0');
+const fromT=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(v||'');return m?(+m[1])+(+m[2])/60:null};
+function rHorario(el){
+  const H=me.hours||[], D=me.days||[], NAMES=[[1,'Lun'],[2,'Mar'],[3,'Mié'],[4,'Jue'],[5,'Vie'],[6,'Sáb'],[0,'Dom']];
+  el.innerHTML=`<p class="muted">Marca los días que abres y tu horario. Se ve en tu ficha y en el estado “Abierto ahora”.</p>
+  <div class="daychips">${NAMES.map(([n,l])=>`<label class="chk"><input type="checkbox" data-d="${n}" ${D.includes(n)?'checked':''}><span>${l}</span></label>`).join('')}</div>
+  <h3>Mañana</h3><div class="two"><label>Abre<input type="time" id="a1" value="${H[0]?toT(H[0][0]):''}"></label><label>Cierra<input type="time" id="z1" value="${H[0]?toT(H[0][1]):''}"></label></div>
+  <h3>Tarde (si cierras al mediodía)</h3><div class="two"><label>Abre<input type="time" id="a2" value="${H[1]?toT(H[1][0]):''}"></label><label>Cierra<input type="time" id="z2" value="${H[1]?toT(H[1][1]):''}"></label></div>
+  <p class="muted">Si abres de corrido, deja la tarde vacía. Cierras pasada la medianoche: pon como hora de cierre 23:59.</p>
+  <button class="btn" id="hs">Guardar horario</button>`;
+  $('#hs').onclick=()=>{
+    const days=[...el.querySelectorAll('[data-d]:checked')].map(c=>+c.dataset.d), hours=[];
+    for(const k of ['1','2']){const a=$('#a'+k).value,z=$('#z'+k).value;if(!a&&!z)continue;const x=fromT(a),y=fromT(z);if(x===null||y===null||x>=y){toast('Revisa las horas de '+(k==='1'?'la mañana':'la tarde'));return}hours.push([x,y])}
+    if(days.length&&!hours.length){toast('Escribe al menos un horario');return}
+    for(let i=1;i<hours.length;i++)if(hours[i][0]<hours[i-1][1]){toast('La tarde empieza antes de que acabe la mañana');return}
+    act('guardar_horario',{p_days:days,p_hours:hours},'Horario guardado',()=>{me.days=days;me.hours=hours;const b=BUSINESSES.find(x=>x.id===me.id);if(b){b.days=days;b.hours=hours}})};
+}
+const DAYS7=[[1,'Lunes'],[2,'Martes'],[3,'Miércoles'],[4,'Jueves'],[5,'Viernes'],[6,'Sábado'],[0,'Domingo']];
+function rCartelera(el,_p,edit){
+  loading(el);
+  sbGet('peliculas?select=*&negocio_id=eq.cine&order=title').then(list=>{
+    if(edit!==undefined){
+      const f=edit==='new'?{times:{}}:list.find(x=>x.id===edit)||{times:{}};
+      el.innerHTML=`<h3>${edit==='new'?'Nueva película':esc(f.title)}</h3>
+      <label>Título<input id="ct" maxlength="60" value="${esc(f.title||'')}"></label>
+      <div class="two"><label>Género<input id="cg" maxlength="30" value="${esc(f.genre||'')}" placeholder="Comedia"></label><label>Edad<input id="ca" maxlength="30" value="${esc(f.age||'')}" placeholder="+12"></label></div>
+      <label>Duración en minutos<input id="cm" inputmode="numeric" value="${f.min||''}" placeholder="105"></label>
+      <label>Sinopsis breve<textarea id="cs" rows="3" maxlength="300">${esc(f.about||'')}</textarea></label>
+      <h3>Sesiones de la semana</h3><p class="muted">Escribe las horas separadas por comas, por ejemplo 18:00, 20:30. Deja vacío el día sin sesión.</p>
+      ${DAYS7.map(([n,l])=>`<label>${l}<input data-day="${n}" value="${esc(((f.times||{})[n]||[]).join(', '))}" placeholder="18:00, 20:30"></label>`).join('')}
+      <button class="btn" id="cs1">Guardar película</button><button class="link" id="cc">Cancelar</button>`;
+      $('#cc').onclick=()=>rCartelera(el);
+      $('#cs1').onclick=()=>{
+        const times={};let bad=false;
+        el.querySelectorAll('[data-day]').forEach(i=>{const hs=i.value.split(/[\s,;]+/).filter(Boolean).map(v=>{const m=/^(\d{1,2})[:.](\d{2})$/.exec(v);return m&&+m[1]<24&&+m[2]<60?String(+m[1]).padStart(2,'0')+':'+m[2]:(bad=true,null)});if(hs.length)times[i.dataset.day]=hs});
+        if(bad){toast('Hay una hora mal escrita. Usa el formato 18:30');return}
+        if($('#ct').value.trim().length<2){toast('Escribe el título');$('#ct').focus();return}
+        if(!Object.keys(times).length){toast('Añade al menos una sesión');return}
+        const o={title:$('#ct').value.trim(),genre:$('#cg').value.trim(),age:$('#ca').value.trim(),min:+$('#cm').value,about:$('#cs').value.trim(),times};
+        if(edit!=='new')o.id=edit;
+        $('#cs1').disabled=true;
+        act('guardar_pelicula',{p:o},'Película guardada',()=>{refreshFilms();rCartelera(el)}).then(ok=>{if(!ok&&$('#cs1'))$('#cs1').disabled=false})};
+      return;
+    }
+    el.innerHTML=`<p class="muted">Aquí cambias la cartelera cada semana. Los cambios se ven al momento en la app.</p>
+    <ul class="plain">${list.map(f=>`<li><span><strong>${esc(f.title)}</strong><br><small class="muted">${Object.values(f.times||{}).reduce((a,b)=>a+b.length,0)} sesiones a la semana</small></span><span><button class="link" data-e="${esc(f.id)}">Editar</button> <button class="link" data-r="${esc(f.id)}">Retirar</button></span></li>`).join('')||'<li class="empty">No hay películas en cartelera.</li>'}</ul>
+    <button class="btn" id="cn">Añadir película</button>`;
+    $('#cn').onclick=()=>rCartelera(el,null,'new');
+    el.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>rCartelera(el,null,b.dataset.e));
+    el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(confirm('¿Quitar esta película de la cartelera?'))act('retirar_pelicula',{p_id:b.dataset.r},'Película retirada',()=>{refreshFilms();rCartelera(el)})});
+  },()=>failed(el,()=>rCartelera(el)));
+}
+function refreshFilms(){sbGet('peliculas?select=*').then(pe=>{FILMS.splice(0,FILMS.length,...pe.map(f=>({id:f.id,title:f.title,genre:f.genre,age:f.age,min:f.min,about:f.about,times:f.times})))}).catch(()=>{})}
+
 function route(){
   recogerSesion();
   const [s,id]=(location.hash.slice(1)||'hoy').split('/'), name=screens[s]?s:'hoy';
@@ -598,18 +705,20 @@ view.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)to
 addEventListener('hashchange',route);route();
 // Datos reales: si Supabase responde se usan; si no, siguen los de ejemplo del propio archivo.
 (async()=>{try{
-  const [ng,of,ev,fa,gu,pe]=await Promise.all(['negocios?select=*&order=orden','ofertas?select=*','eventos?select=*&order=date,time','farmacias?select=*','guardias?select=*','peliculas?select=*'].map(sbGet));
+  const [ng,of,ev,fa,gu,pe,uh]=await Promise.all(['negocios?select=*&tipo=eq.comercio&order=orden','ofertas?select=*&order=created_at.desc','eventos?select=*&order=date,time','farmacias?select=*','guardias?select=*','peliculas?select=*','ultima_hora?select=*&order=until'].map(sbGet));
   if(!ng.length) return;
   const sig=a=>JSON.stringify(a.map(({panel,stats,...r})=>r));
   const base=Object.fromEntries(BUSINESSES.map(b=>[b.id,b.stats]));
-  const nb=ng.map(n=>{const x=of.find(f=>f.negocio_id===n.id);return {id:n.id,name:n.name,cat:n.cat,kind:n.kind,img:n.img,discount:n.discount,addr:n.addr,tags:n.tags,about:n.about,days:n.days,hours:n.hours,
+  const nb=ng.map(n=>{const x=of.find(f=>f.negocio_id===n.id&&(!f.until||f.until>=today()));return {id:n.id,name:n.name,cat:n.cat,kind:n.kind,img:n.img,discount:n.discount,addr:n.addr,tags:n.tags,about:n.about,days:n.days,hours:n.hours,
     sellos:n.sellos_n?{n:n.sellos_n,premio:n.sellos_premio||''}:null,cumple:n.cumple_regalo||null,offer:x?{title:x.title,text:x.text,until:x.until,img:x.img}:null,stats:base[n.id]||[0,0,0]}});
   const ne=ev.map(e=>({id:e.id,date:e.date,time:(e.time||'').slice(0,5),title:e.title,place:e.place,type:e.type,img:e.img,price:e.price,about:e.about}));
   const nf=pe.map(f=>({id:f.id,title:f.title,genre:f.genre,age:f.age,min:f.min,about:f.about,times:f.times}));
   let changed=false;
-  if(sig(nb)!==sig(BUSINESSES)){const keep=me&&me.id;BUSINESSES.splice(0,BUSINESSES.length,...nb);BUSINESSES.forEach(mkPanel);if(keep)me=BUSINESSES.find(b=>b.id===keep)||null;changed=true}
+  if(sig(nb)!==sig(BUSINESSES)){const keep=me&&me.id;BUSINESSES.splice(0,BUSINESSES.length,...nb);BUSINESSES.forEach(mkPanel);if(keep&&!real)me=BUSINESSES.find(b=>b.id===keep)||null;changed=true}
   if(JSON.stringify(ne)!==JSON.stringify(EVENTS)){EVENTS.splice(0,EVENTS.length,...ne);changed=true}
   if(JSON.stringify(nf)!==JSON.stringify(FILMS)){FILMS.splice(0,FILMS.length,...nf);changed=true}
+  const nu=uh.map(u=>({id:u.id,biz:u.negocio_id,title:u.title,price:u.price,until:Date.parse(u.until)}));
+  if(JSON.stringify(nu)!==JSON.stringify(SEED_FLASH)){SEED_FLASH.splice(0,SEED_FLASH.length,...nu);changed=true}
   const np=Object.fromEntries(fa.map(f=>[f.id,[f.name,f.phone]]));
   if(JSON.stringify(np)!==JSON.stringify(PHARMACIES)){Object.keys(PHARMACIES).forEach(k=>delete PHARMACIES[k]);Object.assign(PHARMACIES,np);changed=true}
   const ng2=Object.fromEntries(gu.map(g=>[g.fecha,g.farmacia_id]));
