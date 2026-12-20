@@ -106,6 +106,10 @@ function skyline(){ // muralla, torres y arco de herradura apuntado
   <path class="hole" d="M184 110V90C172 74 178 58 200 48C222 58 228 74 216 90V110z"/></svg>`;
 }
 
+const todayEvents=()=>{const t=today(),h=new Date().getHours()+new Date().getMinutes()/60;
+  return EVENTS.filter(e=>e.date===t).filter(e=>{const [a,m]=e.time.split(':');return +a+(+m)/60+4>h}).sort((a,b)=>a.time.localeCompare(b.time))};
+const todayCard=e=>{const [a,m]=e.time.split(':'),h=new Date().getHours()+new Date().getMinutes()/60,started=+a+(+m)/60<=h;
+  return `<a class="today" href="#evento/${e.id}">${img(e.img,e.title)}<span class="tag ${started?'live':''}">${started?'En marcha, desde las '+e.time:'Hoy, a las '+e.time}</span><span class="txt"><strong>${esc(e.title)}</strong><small>${esc(e.place)}${e.price?', '+esc(e.price):''}</small></span></a>`};
 const eventRow=e=>`<li><a class="event" href="#evento/${e.id}"><time datetime="${e.date}"><b>${day(e.date,{day:'numeric'})}</b>${day(e.date,{weekday:'short'}).replace('.','')}</time>
   <span><strong>${e.title}</strong>${e.time} en ${e.place}</span>${img(e.img,'','mini')}</a></li>`;
 const bizRow=b=>`<li><a class="biz" href="#negocio/${b.id}">${img(b.img,'','thumb')}<span><strong>${b.name}</strong>${b.kind}<br>${state(b)}</span><em>${b.discount}&nbsp;%<small>socios</small></em></a></li>`;
@@ -122,7 +126,7 @@ let news=[], newsFilter='Todo';
 const CHANNEL='https://www.youtube.com/channel/UCo4rlRz_8JA1amfv1qM7a4Q';
 const newsRow=n=>`<li><a class="news" href="${esc(n.url)}" target="_blank" rel="noopener"><strong>${esc(n.title)}</strong><span>${n.type==='video'?'▶ Vídeo, ':''}${esc(n.source)}, ${new Date(n.date).toLocaleDateString('es-ES',{day:'numeric',month:'long'})}</span></a></li>`;
 const frontNews=()=>{const first=[...new Set(news.map(n=>n.source))].map(s=>news.find(n=>n.source===s));
-  return [...first,...news.filter(n=>!first.includes(n))].slice(0,4).sort((a,b)=>b.date.localeCompare(a.date))};
+  return [...first,...news.filter(n=>!first.includes(n))].slice(0,3).sort((a,b)=>b.date.localeCompare(a.date))};
 const videoLink=()=>`<a class="promo" href="${CHANNEL}" target="_blank" rel="noopener"><strong>▶ Vídeos de RTV Marchena</strong><span>Abrir su canal de YouTube</span></a>`;
 const top=(title,sub='')=>`<header class="top"><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`;
 
@@ -132,8 +136,9 @@ const chips=(list,cur,attr)=>`<div class="chips">${list.map(c=>`<button ${attr}=
 const screens={
 hoy(){
   const d=new Date(), h=d.getHours(), hello=h>=6&&h<14?'Buenos días':h>=14&&h<21?'Buenas tardes':'Buenas noches';
-  view.innerHTML=`<header class="hero"><div><p>${cap(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}</p><h2>${hello}, Marchena</h2></div>${skyline()}</header>
-  <div class="pad"><a class="searchbar" href="#negocios" data-search>Buscar un comercio: pan, flores, llaves…</a>
+  view.innerHTML=`<header class="hero"><div><p>${cap(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}</p><h2>${hello}, Marchena</h2><a class="searchbar" href="#negocios" data-search>Buscar un comercio: pan, flores, llaves…</a></div>${skyline()}</header>
+  <div class="pad">
+  ${todayEvents().length?`<section><div class="head"><h3>Hoy en Marchena</h3><a href="#agenda">Ver agenda</a></div><div class="${todayEvents().length>1?'rail':'stack'}">${todayEvents().map(todayCard).join('')}</div></section>`:''}
   ${flashAll().length?`<section class="flashsec"><div class="head"><h3><span class="dot" aria-hidden="true"></span>Última hora</h3><span class="muted">Solo por hoy</span></div><div class="rail">${flashAll().map(flashCard).join('')}</div></section>`:''}
   ${guardPanel()}
   ${optin()&&avisos.length?`<section><div class="head"><h3>Avisos de tus comercios</h3></div><ul class="list">${avisos.slice(0,3).map(a=>`<li><a class="news" href="#negocio/${a.biz}"><strong>${esc(a.text)}</strong><span>${esc(bizName(a.biz))}, ${when(a.at)}</span></a></li>`).join('')}</ul></section>`:''}
@@ -584,6 +589,7 @@ function route(){
   recogerSesion();
   const [s,id]=(location.hash.slice(1)||'hoy').split('/'), name=screens[s]?s:'hoy';
   view.className=name; screens[name](id);
+  view.classList.remove('enter');void view.offsetWidth;view.classList.add('enter');
   const current={negocio:'negocios',evento:'agenda',cine:'agenda',noticias:'hoy',peli:'agenda',alta:'comercios'}[name]||name;
   document.querySelectorAll('nav a').forEach(a=>a.dataset.k===current?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   view.scrollTop=0;scrollTo(0,0);
