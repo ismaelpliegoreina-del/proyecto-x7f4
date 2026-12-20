@@ -2,6 +2,27 @@
  {
   "source": "Diario Avanza",
   "type": "noticia",
+  "title": "La alcaldesa de Marchena anuncia medidas tras las quejas por el cierre de la estación de tren los fines de semana",
+  "url": "https://www.diarioavanza.es/marchena/alcaldesa-marchena-anuncia-medidas-quejas-cierre-estacion-tren-fines-semana/20261220112854032948.html",
+  "date": "2026-12-20T10:28:54.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "Ismael Maqueda, el marchenero que quiere abrirse camino entre la élite del pádel",
+  "url": "https://www.diarioavanza.es/marchena/ismael-maqueda-marchenero-que-quiere-abrirse-camino-entre-elite-padel/20261220110042032947.html",
+  "date": "2026-12-20T10:00:42.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "¿Has perdido 850 euros en Marchena? Abierto el plazo para reclamar el dinero",
+  "url": "https://www.diarioavanza.es/marchena/has-perdido-850-euros-marchena-ayuntamiento-abre-plazo-reclamar-dinero/20261220103518032863.html",
+  "date": "2026-12-20T09:35:18.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
   "title": "El emotivo gesto de Concha López hacia su madre como Rey Gaspar: 4.000 rosarios para lanzar en la Cabalgata de Marchena",
   "url": "https://www.diarioavanza.es/marchena/encontre-madre-rezo-rosario-historia-concha-lopez-gaspar-marchena/20261219181137032936.html",
   "date": "2026-12-19T17:11:37.000Z"
@@ -161,20 +182,6 @@
   "date": "2026-12-17T17:00:55.000Z"
  },
  {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "Marchena: ANSEMA busca un técnico de Prevención de Riesgos Laborales para incorporación inmediata",
-  "url": "https://www.diarioavanza.es/marchena/marchena-ansema-busca-tecnico-prevencion-riesgos-laborales-incorporacion-inmediata/20261217153957032827.html",
-  "date": "2026-12-17T14:39:57.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "Marchena ofrece 40 plazas gratuitas para el Campamento de Navidad dirigido a niños de 4 a 11 años: cuándo y cómo inscribirse",
-  "url": "https://www.diarioavanza.es/marchena/marchena-ofrece-40-plazas-gratuitas-campamento-navidad-dirigido-ninos-4-11-anos-cuando-como-inscribirse/20261217150812032802.html",
-  "date": "2026-12-17T14:08:12.000Z"
- },
- {
   "source": "RTV Marchena",
   "type": "video",
   "title": "Aparece fallecido el marchenero que desapareció el pasado mes de junio en Sevilla",
@@ -201,12 +208,5 @@
   "title": "El PSOE abre un Plan de Participación Ciudadana para crear su proyecto 2027-2031",
   "url": "https://rtvmarchena.es/articulo/?entrada=gdV6SXuuC9s",
   "date": "2026-12-17T12:00:00.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "El Ayuntamiento de Marchena vuelve a abrir la bolsa de auxiliares de ayuda a domicilio tras ofertar 30 puestos de trabajo en el SAE",
-  "url": "https://www.diarioavanza.es/marchena/ayuntamiento-marchena-vuelve-abrir-bolsa-auxiliares-ayuda-domicilio-ofertar-30-puestos-trabajo-sae/20261217093719032756.html",
-  "date": "2026-12-17T08:37:19.000Z"
  }
 ]
