@@ -14,12 +14,31 @@ const evc=(id,k)=>(EV[id]&&EV[id][k])||0;
 const SEEDS={call:.15,wa:.27,maps:.11,cget:.08,credm:.05};
 const stat=(b,k)=>Math.round(b.stats[2]*(SEEDS[k]||0))+evc(b.id,k);
 const optin=()=>store.get('optin',true);
+const SL=store.get('sellos',{arriate:6}), SD=store.get('sellosdia',{}), FL=store.get('flash',[]), BD=()=>store.get('bday',null);
+const saveSL=()=>{store.set('sellos',SL);store.set('sellosdia',SD)}, saveFL=()=>store.set('flash',FL);
+const hm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+const SEED_FLASH=FLASH_SEED.map((s,i)=>({id:'s'+i,biz:s.biz,title:s.title,price:s.price,until:Date.now()+s.hours*36e5,seed:true}));
+const flashAll=()=>[...SEED_FLASH,...FL].filter(f=>f.until>Date.now()).sort((a,b)=>a.until-b.until);
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const stampsHtml=(n,c)=>`<div class="stamps">${Array.from({length:n},(_,i)=>`<i class="${i<c?'on':''}"></i>`).join('')}</div>`;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const when=t=>{const d=new Date(t);return (d.toDateString()===new Date().toDateString()?'hoy':d.toLocaleDateString('es-ES',{day:'numeric',month:'long'}))+', '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})};
 const bizName=id=>(BUSINESSES.find(b=>b.id===id)||{}).name||'';
-const activeCoupon=b=>coupons.find(c=>c.biz===b.id&&!c.used&&c.until>=today());
+const activeCoupon=b=>coupons.find(c=>c.biz===b.id&&!c.kind&&!c.used&&c.until>=today());
 const newCode=b=>b.id.slice(0,3).toUpperCase()+'-'+Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 const couponCard=c=>`<div class="coupon ${c.used?'used':''}"><div class="qr" role="img" aria-label="Código QR del cupón">${qrSvg('MARCHENA-CUPON-'+c.code)}</div><div><strong>${esc(c.title)}</strong><span class="code">${c.code}</span><small>${esc(bizName(c.biz))}. ${c.used?'Ya usado':'Un solo uso, hasta el '+day(c.until,{day:'numeric',month:'long'})}</small></div></div>`;
+function ensureGifts(){
+  const b=BD(); if(!b) return false;
+  const now=new Date(), y=now.getFullYear(), c=new Date(y,b.m-1,b.d,12);
+  if(Math.abs(now-c)/864e5>3.5) return false;
+  const until=isoOf(new Date(c.getTime()+3*864e5)); let ch=false;
+  BUSINESSES.filter(x=>x.cumple).forEach(x=>{
+    if(coupons.some(k=>k.kind==='cumple'&&k.biz===x.id&&k.year===y)) return;
+    coupons.unshift({code:newCode(x),biz:x.id,title:'Regalo de cumpleaños: '+x.cumple,until,kind:'cumple',year:y});ch=true});
+  if(ch) saveC(); return ch;
+}
+const flashRow=f=>`<li><a class="news flash" href="#negocio/${f.biz}"><strong>${esc(f.title)} <em>${esc(f.price)}</em></strong><span>${esc(bizName(f.biz))}, hasta las ${hm(f.until)}</span></a></li>`;
 function push(a){
   if(!optin()) return;
   document.querySelectorAll('.push').forEach(x=>x.remove());
@@ -105,16 +124,17 @@ const frontNews=()=>{const first=[...new Set(news.map(n=>n.source))].map(s=>news
 const videoLink=()=>`<a class="promo" href="${CHANNEL}" target="_blank" rel="noopener"><strong>▶ Vídeos de RTV Marchena</strong><span>Abrir su canal de YouTube</span></a>`;
 const top=(title,sub='')=>`<header class="top"><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`;
 
-let filter='Todo', query='', evType='Todo';
+let filter='Todo', query='', evType='Todo', focusQ=false;
 const chips=(list,cur,attr)=>`<div class="chips">${list.map(c=>`<button ${attr}="${c}" aria-pressed="${c===cur}">${c}</button>`).join('')}</div>`;
 
 const screens={
 hoy(){
   const d=new Date(), h=d.getHours(), hello=h>=6&&h<14?'Buenos días':h>=14&&h<21?'Buenas tardes':'Buenas noches';
   view.innerHTML=`<header class="hero"><div><p>${cap(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}</p><h2>${hello}, Marchena</h2></div>${skyline()}</header>
-  <div class="pad">${guardPanel()}
+  <div class="pad"><a class="searchbar" href="#negocios" data-search>Buscar un comercio: pan, flores, llaves…</a>${guardPanel()}
   ${optin()&&avisos.length?`<section><div class="head"><h3>Avisos de tus comercios</h3></div><ul class="list">${avisos.slice(0,3).map(a=>`<li><a class="news" href="#negocio/${a.biz}"><strong>${esc(a.text)}</strong><span>${esc(bizName(a.biz))}, ${when(a.at)}</span></a></li>`).join('')}</ul></section>`:''}
   ${news.length?`<section><div class="head"><h3>Noticias</h3><a href="#noticias">Ver todas</a></div><ul class="list">${frontNews().map(newsRow).join('')}</ul></section>`:''}
+  ${flashAll().length?`<section><div class="head"><h3>Última hora</h3></div><ul class="list">${flashAll().slice(0,4).map(flashRow).join('')}</ul></section>`:''}
   <section><div class="head"><h3>Ofertas de la semana</h3><a href="#negocios">Ver negocios</a></div>
     <div class="rail">${BUSINESSES.filter(b=>b.offer).map(b=>`<a class="offer" href="#negocio/${b.id}">${img(b.offer.img,b.offer.title)}<strong>${b.offer.title}</strong><span>${b.name}</span></a>`).join('')}</div></section>
   <section><div class="head"><h3>En el cine</h3><a href="#cine">Ver cartelera</a></div>
@@ -122,6 +142,7 @@ hoy(){
   <section><div class="head"><h3>Próximos planes</h3><a href="#agenda">Ver agenda</a></div><ul class="list">${EVENTS.slice(0,3).map(eventRow).join('')}</ul></section>
   <a class="promo" href="#tarjeta"><strong>Tu tarjeta de socio</strong><span>Descuento en ${BUSINESSES.length} comercios del pueblo</span></a>
   <p class="demo">Demostración. Negocios, ofertas y eventos son inventados.</p></div>`;
+  view.querySelector('[data-search]').onclick=()=>{focusQ=true};
 },
 noticias(){
   const sources=['Todo',...new Set(news.map(n=>n.source))];
@@ -133,27 +154,33 @@ noticias(){
 },
 negocios(){
   view.innerHTML=top('Comercios del pueblo','Compra cerca y enseña tu tarjeta')+`<div class="pad">
-  <input type="search" id="q" placeholder="Buscar: pan, flores, llaves…" aria-label="Buscar comercios" value="${esc(query)}">
-  ${chips(['Todo','Abierto ahora','Comer y beber','Compras','Servicios'],filter,'data-f')}<ul class="list" id="res"></ul>
+  <input type="search" id="q" placeholder="Buscar: pan, flores, una calle…" aria-label="Buscar comercios" value="${esc(query)}">
+  ${chips(['Todo','Abierto ahora','Con sellos','Comer y beber','Compras','Servicios'],filter,'data-f')}<p class="muted" id="rc" aria-live="polite"></p><ul class="list" id="res"></ul>
   <a class="promo" href="#alta"><strong>¿Tienes un comercio?</strong><span>Apúntalo para salir aquí</span></a></div>`;
+  const hay=b=>norm([b.name,b.kind,b.about,b.addr,b.tags,b.offer&&b.offer.title,b.offer&&b.offer.text].filter(Boolean).join(' '));
   const paint=()=>{
-    const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-    const r=BUSINESSES.filter(b=>(filter==='Todo'||(filter==='Abierto ahora'?openState(b).open:b.cat===filter))&&norm([b.name,b.kind,b.about].join(' ')).includes(norm(query)));
+    const ws=norm(query).split(/\s+/).filter(Boolean);
+    const r=BUSINESSES.filter(b=>(filter==='Todo'||(filter==='Abierto ahora'?openState(b).open:filter==='Con sellos'?!!b.sellos:b.cat===filter))&&ws.every(w=>hay(b).includes(w)));
     $('#res').innerHTML=r.map(bizRow).join('')||'<li class="empty">Ningún comercio coincide. Prueba con otra palabra o pulsa Todo.</li>';
+    $('#rc').textContent=r.length+(r.length===1?' comercio':' comercios');
   };
   $('#q').oninput=e=>{query=e.target.value;paint()};
   view.querySelectorAll('[data-f]').forEach(c=>c.onclick=()=>{filter=c.dataset.f;view.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===c));paint()});
   paint();
+  if(focusQ){focusQ=false;$('#q').focus()}
 },
 negocio(id){
   const b=BUSINESSES.find(x=>x.id===id); if(!b) return screens.negocios();
   const names=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'], f=x=>Math.floor(x%24)+':'+String((x%1)*60).padStart(2,'0');
   view.innerHTML=`<div class="cover">${img(b.img,b.name)}<a class="back" href="#negocios" aria-label="Volver a los comercios">‹</a></div>
-  <div class="pad"><div><h2>${b.name}</h2><p class="muted">${b.kind}. ${state(b)}</p></div><p>${b.about}</p>
-  <div class="actions three"><button class="btn" id="call">Llamar</button><button class="btn line" id="wa" aria-expanded="false">WhatsApp</button><a class="btn line" id="maps" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.name+', Marchena, Sevilla')}">Cómo llegar</a></div>
+  <div class="pad"><div><h2>${b.name}</h2><p class="muted">${b.kind}. ${state(b)}</p>${b.addr?`<p class="muted">${esc(b.addr)}, Marchena</p>`:''}</div><p>${b.about}</p>
+  <div class="actions three"><button class="btn" id="call">Llamar</button><button class="btn line" id="wa" aria-expanded="false">WhatsApp</button><a class="btn line" id="maps" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.name+', '+(b.addr?b.addr+', ':'')+'Marchena, Sevilla')}">Cómo llegar</a></div>
   <div class="sheet" id="sheet" hidden><label>Tu mensaje<textarea id="wam" rows="3" maxlength="200"></textarea></label><a class="btn" id="wago" target="_blank" rel="noopener">Abrir WhatsApp</a><p class="muted">Demostración: en la app real se abre directamente el chat de ${b.name}.</p></div>
   ${b.offer?`<div class="ticket"><strong>${b.offer.title}</strong><p>${b.offer.text}</p><small>Hasta el ${day(b.offer.until,{day:'numeric',month:'long'})}</small></div>${activeCoupon(b)?couponCard(activeCoupon(b)):`<button class="btn" id="getc">Conseguir cupón de esta oferta</button>`}`:''}
+  ${flashAll().filter(f=>f.biz===b.id).map(f=>`<div class="ticket flash"><strong>Última hora: ${esc(f.title)}</strong><p>${esc(f.price)}. Hasta las ${hm(f.until)}, mientras queden.</p></div>`).join('')}
   <a class="promo" href="#tarjeta"><strong>${b.discount} % para socios</strong><span>Enseña tu tarjeta al pagar</span></a>
+  ${b.sellos?`<section><h3>Tarjeta de sellos</h3>${stampsHtml(b.sellos.n,SL[b.id]||0)}<p class="muted">Llevas ${SL[b.id]||0} de ${b.sellos.n}. Al completarla: ${esc(b.sellos.premio.toLowerCase())}. Te ponen un sello al pagar con tu tarjeta, uno al día.</p></section>`:''}
+  ${b.cumple?`<a class="promo" href="#tarjeta"><strong>Regalo de cumpleaños</strong><span>${esc(b.cumple)}. Añade tu cumpleaños en tu tarjeta.</span></a>`:''}
   <section><h3>Horario</h3><table>${[1,2,3,4,5,6,0].map(d=>`<tr class="${d===new Date().getDay()?'now':''}"><th>${names[d]}</th><td>${b.days.includes(d)?b.hours.map(h=>f(h[0])+' a '+f(h[1])).join(' y '):'Cerrado'}</td></tr>`).join('')}</table></section></div>`;
   track(b.id,'visit');
   $('#call').onclick=()=>{track(b.id,'call');toast('En la app, aquí se llama a '+b.name)};
@@ -203,12 +230,18 @@ evento(id){
     try{if(navigator.share) await navigator.share(data);else{await navigator.clipboard.writeText(data.url);toast('Enlace copiado')}}catch{}};
 },
 tarjeta(){
+  ensureGifts();
+  const bd=BD(), mine=BUSINESSES.filter(b=>b.sellos&&(SL[b.id]||0)>0), nS=BUSINESSES.filter(b=>b.sellos).length;
   view.innerHTML=top('Tu tarjeta','Enséñala al pagar')+`<div class="pad">
   <div class="member"><p>Marchena Market</p><div class="qr" role="img" aria-label="Código QR de socio">${qrSvg(CARD)}</div><strong>Marta García</strong><span>Socia n.º 00001 (ejemplo)</span></div>
   <div class="figures"><p><b>${eur(23.4)}</b>ahorrados este año</p><p><b>11</b>compras con la tarjeta</p></div>
   <section><h3>Tus cupones</h3>${coupons.length?`<div class="stack">${coupons.map(couponCard).join('')}</div>`:'<p class="muted">Aún no tienes cupones. Abre la ficha de un comercio con oferta y pulsa Conseguir cupón.</p>'}</section>
   <section><label class="check"><input type="checkbox" id="optin" ${optin()?'checked':''}> Recibir avisos de los comercios</label><p class="muted">Cada comercio puede enviarte como mucho 2 avisos por semana. Lo cambias cuando quieras.</p></section>
-  <section><h3>Sellos en Bar El Arriate</h3><div class="stamps">${Array.from({length:10},(_,i)=>`<i class="${i<6?'on':''}"></i>`).join('')}</div><p class="muted">Llevas 6 de 10. Con el décimo, un desayuno gratis.</p></section>
+  <section><h3>Tus sellos</h3>${mine.map(b=>`<a class="stampcard" href="#negocio/${b.id}"><span>${esc(b.name)}<small>${SL[b.id]} de ${b.sellos.n}</small></span>${stampsHtml(b.sellos.n,SL[b.id])}</a>`).join('')||'<p class="muted">Aún no tienes sellos.</p>'}<p class="muted">${nS} comercios tienen tarjeta de sellos. <a href="#negocios" id="vs">Verlos</a></p></section>
+  <section><h3>Tu cumpleaños</h3><p class="muted">Opcional. Los comercios que lo ofrecen te regalan algo la semana de tu cumpleaños. Solo guardamos el día y el mes, y los comercios no los ven.</p>
+    <div class="two"><label>Día<select id="bd">${Array.from({length:31},(_,i)=>`<option ${bd&&bd.d===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label><label>Mes<select id="bm">${MESES.map((m,i)=>`<option value="${i+1}" ${bd&&bd.m===i+1?'selected':''}>${m}</option>`).join('')}</select></label></div>
+    <div class="actions"><button class="btn" id="bsave">Guardar</button>${bd?'<button class="btn line" id="bdel">Quitar</button>':''}</div>
+    ${bd?`<p class="muted">Guardado: ${bd.d} de ${MESES[bd.m-1]}.</p>`:''}<button class="link" id="btoday">Probar con la fecha de hoy</button></section>
   <section><h3>Dónde tienes descuento</h3><ul class="plain">${BUSINESSES.map(b=>`<li><a href="#negocio/${b.id}"><span>${b.name}</span><b>${b.discount} %</b></a></li>`).join('')}</ul></section></div>`;
 },
 alta(){
@@ -260,7 +293,13 @@ async function syncCoupons(){
     l.forEach(x=>{const c=coupons.find(y=>y.code===x.code);if(c&&!c.used&&x.canjeado_at){c.used=Date.parse(x.canjeado_at);ch=true}});
     if(ch)saveC();return ch}catch{return false}
 }
-screens.tarjeta=(f=>function(){f();syncCoupons().then(ch=>{if(ch&&location.hash==='#tarjeta')screens.tarjeta()});const o=$('#optin');if(o)o.onchange=()=>{store.set('optin',o.checked);toast(o.checked?'Avisos activados':'Avisos desactivados')}})(screens.tarjeta);
+screens.tarjeta=(f=>function(){f();syncCoupons().then(ch=>{if(ch&&location.hash==='#tarjeta')screens.tarjeta()});const o=$('#optin');const vs=$('#vs');if(vs)vs.onclick=()=>{filter='Con sellos'};
+  const bs=$('#bsave');if(bs){
+    const put=(d,m)=>{if(new Date(2024,m-1,d).getMonth()!==m-1){toast('Esa fecha no existe');return}store.set('bday',{d,m});ensureGifts();toast('Cumpleaños guardado');screens.tarjeta()};
+    bs.onclick=()=>put(+$('#bd').value,+$('#bm').value);
+    $('#btoday').onclick=()=>{const t=new Date();put(t.getDate(),t.getMonth()+1)};
+    const bx=$('#bdel');if(bx)bx.onclick=()=>{store.set('bday',null);toast('Cumpleaños borrado');screens.tarjeta()}}
+  if(o)o.onchange=()=>{store.set('optin',o.checked);toast(o.checked?'Avisos activados':'Avisos desactivados')}})(screens.tarjeta);
 
 // Zona de comercios (demostración: los cambios duran hasta recargar la página)
 let me=null, tab='cobrar';
@@ -299,12 +338,12 @@ function merchant(){
   }
   const p=me.panel;
   view.innerHTML=top(me.name,`Descuento a socios: ${me.discount} %`)+`<div class="pad">
-  ${real?'':`<div class="tabs">${[['cobrar','Cobrar'],['ofertas','Ofertas'],['avisos','Avisos'],['resumen','Resumen']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===tab}">${v}</button>`).join('')}</div>`}
+  ${real?'':`<div class="tabs six">${[['cobrar','Cobrar'],['ofertas','Ofertas'],['flash','Última hora'],['fidel','Fidelización'],['avisos','Avisos'],['resumen','Resumen']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===tab}">${v}</button>`).join('')}</div>`}
   <div id="panel" class="stack"></div><button class="link" id="out">Salir de ${me.name}</button></div>`;
   view.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;merchant()});
   $('#out').onclick=()=>{if(real){sess=null;store.set('sess',null);real=false}me=null;merchant()};
-  ({cobrar,ofertas,avisos:avisosPanel,resumen})[real?'cobrar':tab]($('#panel'),p);
-  if(real)$('#panel').insertAdjacentHTML('afterend','<p class="muted">Ofertas, avisos y resumen llegarán en la próxima versión.</p>');
+  ({cobrar,ofertas,flash:flashPanel,fidel:fidelPanel,avisos:avisosPanel,resumen})[real?'cobrar':tab]($('#panel'),p);
+  if(real)$('#panel').insertAdjacentHTML('afterend','<p class="muted">Ofertas, última hora, fidelización, avisos y resumen llegarán en la próxima versión.</p>');
 }
 
 const SB='https://uyrvosvnrxdhjymdwtya.supabase.co', SBKEY='sb_publishable_wIQ1JVUgH4nZe9F3xMW18g_5eKfxLu0';
@@ -405,7 +444,14 @@ function cobrar(el,p){
     el.innerHTML=`<div class="valid"><strong>Cupón válido</strong>${esc(c.title)}</div><p class="muted">Hasta el ${day(c.until,{day:'numeric',month:'long'})}. Al canjearlo dejará de valer.</p>
       <button class="btn" id="ok">Canjear cupón</button><button class="link" id="back">Cancelar</button>`;
     $('#back').onclick=home;
-    $('#ok').onclick=()=>{c.used=Date.now();saveC();track(me.id,'credm');toast('Cupón canjeado');home()};
+    $('#ok').onclick=()=>{c.used=Date.now();saveC();track(me.id,'credm');if(c.kind==='cumple')track(me.id,'cumple');toast('Cupón canjeado');home()};
+  };
+  const paintStamp=()=>{const el2=$('#stp');if(!el2)return;const n=me.sellos.n,c=SL[me.id]||0,done=SD[me.id]===today();
+    el2.innerHTML=`<h3>Tarjeta de sellos</h3>${stampsHtml(n,c)}<p class="muted">Lleva ${c} de ${n}. Premio: ${esc(me.sellos.premio.toLowerCase())}.</p><button class="btn line" id="stamp" ${done?'disabled':''}>${done?'Hoy ya tiene sello':'Poner sello'}</button>`;
+    $('#stamp').onclick=()=>{SL[me.id]=(SL[me.id]||0)+1;SD[me.id]=today();track(me.id,'sello');
+      if(SL[me.id]>=n){SL[me.id]=0;coupons.unshift({code:newCode(me),biz:me.id,title:'Premio de la tarjeta de sellos: '+me.sellos.premio,until:isoOf(new Date(Date.now()+60*864e5)),kind:'sellos'});saveC();track(me.id,'premio');toast('Tarjeta completa. El premio está en los cupones del socio')}
+      else toast('Sello puesto');
+      saveSL();paintStamp()};
   };
   const found=txt=>{
     stop();
@@ -416,7 +462,8 @@ function cobrar(el,p){
     el.innerHTML=`<div class="valid"><strong>Socio válido</strong>${name}, n.º ${m[1]}</div>
       <label>Importe de la compra en euros<input id="amt" inputmode="decimal" placeholder="20,00" autocomplete="off"></label>
       <div class="total"><span id="det">Escribe el importe</span><strong id="tot">${eur(0)}</strong></div>
-      <button class="btn" id="done" disabled>Confirmar cobro</button><p class="muted">El pago se hace en tu caja, como siempre.</p>`;
+      <button class="btn" id="done" disabled>Confirmar cobro</button><p class="muted">El pago se hace en tu caja, como siempre.</p>${!real&&me.sellos?'<section class="stack" id="stp"></section>':''}`;
+    paintStamp();
     let a=0;
     $('#amt').oninput=e=>{a=parseFloat(e.target.value.replace(',','.'))||0;const ok=a>0;$('#done').disabled=!ok;
       $('#tot').textContent=eur(ok?a*(1-me.discount/100):0);$('#det').textContent=ok?`${eur(a)} menos el ${me.discount} %. Cobra:`:'Escribe el importe'};
@@ -467,6 +514,45 @@ function ofertas(el,p){
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{p.offers.splice(+b.dataset.del,1);ofertas(el,p);toast('Oferta retirada')});
   $('#send').onclick=()=>{const t=$('#t').value.trim();if(!t){toast('Escribe un título para la oferta');$('#t').focus();return}p.offers.push({title:t,status:'Pendiente de revisión'});ofertas(el,p);toast('Enviada para revisión')};
 }
+function flashPanel(el){
+  const day0=new Date().setHours(0,0,0,0), nToday=FL.filter(f=>f.biz===me.id&&f.at>=day0).length, left=Math.max(0,3-nToday), mine=flashAll().filter(f=>f.biz===me.id);
+  el.innerHTML=`<p class="muted">Para lo que te sobra hoy: pan, fruta, tapas. Sale en Hoy y en tu ficha hasta que acabe el tiempo.</p>
+  <label>Qué ofreces<input id="ft" maxlength="50" placeholder="Bollería del día a mitad de precio" ${left?'':'disabled'}></label>
+  <label>Precio o descuento<input id="fp" maxlength="20" placeholder="-50 % o 2 €" ${left?'':'disabled'}></label>
+  <label>Hasta cuándo<select id="fd" ${left?'':'disabled'}><option value="close">Hasta el cierre</option><option value="2">2 horas</option><option value="4">4 horas</option></select></label>
+  <div class="ticket flash"><strong id="fpt"></strong><p id="fpd"></p></div>
+  <button class="btn" id="fgo" ${left?'':'disabled'}>Publicar ahora</button>
+  <p class="muted">${left?`Puedes publicar ${left} más hoy.`:'Ya has publicado 3 hoy. Mañana podrás más.'}</p>
+  <h3>Activas ahora</h3><ul class="plain">${mine.map(f=>`<li><span><strong>${esc(f.title)}</strong><br><small class="muted">${esc(f.price)}, hasta las ${hm(f.until)}</small></span><button class="link" data-fdel="${f.id}">Retirar</button></li>`).join('')||'<li class="empty">No tienes ninguna activa.</li>'}</ul>`;
+  const prev=()=>{$('#fpt').textContent='Última hora: '+($('#ft').value||'así se verá tu oferta');$('#fpd').textContent=($('#fp').value||'Precio')+'. Mientras queden.'};
+  $('#ft').oninput=$('#fp').oninput=prev;prev();
+  el.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>{const id=b.dataset.fdel,i=FL.findIndex(f=>f.id===id);if(i>=0){FL.splice(i,1);saveFL()}else{const j=SEED_FLASH.findIndex(f=>f.id===id);if(j>=0)SEED_FLASH.splice(j,1)}toast('Retirada');flashPanel(el)});
+  $('#fgo').onclick=()=>{const t=$('#ft').value.trim(),pr=$('#fp').value.trim();
+    if(t.length<4){toast('Escribe qué ofreces');$('#ft').focus();return}
+    if(!pr){toast('Escribe el precio o el descuento');$('#fp').focus();return}
+    const v=$('#fd').value;let until;
+    if(v==='close'){const L=Math.min(Math.max(...me.hours.map(h=>h[1])),23.98),d=new Date();d.setHours(Math.floor(L),Math.round((L%1)*60),0,0);until=d.getTime()<=Date.now()+36e5?Date.now()+2*36e5:d.getTime()}
+    else until=Date.now()+(+v)*36e5;
+    FL.unshift({id:'u'+Date.now(),biz:me.id,title:t,price:pr,until,at:Date.now()});saveFL();track(me.id,'flash');toast('Publicada');flashPanel(el)};
+}
+function fidelPanel(el){
+  const s=me.sellos,c=me.cumple;
+  el.innerHTML=`<section class="stack"><label class="check"><input type="checkbox" id="son" ${s?'checked':''}> Tarjeta de sellos</label>
+    <p class="muted">Cada visita con la tarjeta de socio suma un sello, uno al día. Al completarla, el socio recibe el premio que elijas.</p>
+    <div class="stack" id="sbox" ${s?'':'hidden'}><label>Sellos para el premio<select id="sn">${[5,6,8,10,12].map(n=>`<option ${s&&s.n===n?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label>Premio<input id="sp" maxlength="60" value="${esc(s?s.premio:'')}" placeholder="Un café gratis"></label></div></section>
+  <section class="stack"><label class="check"><input type="checkbox" id="con" ${c?'checked':''}> Regalo de cumpleaños</label>
+    <p class="muted">Se ofrece al socio la semana de su cumpleaños. Tú decides qué regalas. No ves su fecha de nacimiento.</p>
+    <div class="stack" id="cbox" ${c?'':'hidden'}><label>Regalo<input id="cp" maxlength="60" value="${esc(c||'')}" placeholder="Un café de regalo"></label></div></section>
+  <button class="btn" id="fsave">Guardar cambios</button>`;
+  $('#son').onchange=e=>{$('#sbox').hidden=!e.target.checked};$('#con').onchange=e=>{$('#cbox').hidden=!e.target.checked};
+  $('#fsave').onclick=()=>{
+    if($('#son').checked&&!$('#sp').value.trim()){toast('Escribe el premio de la tarjeta de sellos');$('#sp').focus();return}
+    if($('#con').checked&&!$('#cp').value.trim()){toast('Escribe el regalo de cumpleaños');$('#cp').focus();return}
+    me.sellos=$('#son').checked?{n:+$('#sn').value,premio:$('#sp').value.trim()}:null;
+    me.cumple=$('#con').checked?$('#cp').value.trim():null;
+    toast('Guardado');fidelPanel(el)};
+}
 function avisosPanel(el,p){
   const week=Date.now()-7*864e5, sent=avisos.filter(a=>a.biz===me.id&&a.at>week).length, left=Math.max(0,2-sent), reach=Math.round(p.visits*.8/10)*10;
   el.innerHTML=`<label>Mensaje para tus socios<textarea id="am" rows="3" maxlength="80" placeholder="Hoy, croquetas caseras a 1 €" ${left?'':'disabled'}></textarea></label><small class="muted" id="cnt">80 caracteres</small>
@@ -484,10 +570,11 @@ function resumen(el,p){
   el.innerHTML=`<div class="figures"><p><b>${p.n}</b>socios atendidos</p><p><b>${eur(p.sales)}</b>en sus compras</p><p><b>${eur(p.saved)}</b>descontado</p><p><b>${p.visits+evc(me.id,'visit')}</b>visitas a tu ficha</p></div>
   <h3>Qué hace la gente en tu ficha</h3><div class="figures three"><p><b>${stat(me,'call')}</b>llamadas</p><p><b>${stat(me,'wa')}</b>WhatsApp</p><p><b>${stat(me,'maps')}</b>cómo llegar</p></div>
   <h3>Cupones</h3><div class="figures"><p><b>${stat(me,'cget')}</b>conseguidos</p><p><b>${stat(me,'credm')}</b>canjeados (${Math.round(stat(me,'credm')/Math.max(1,stat(me,'cget'))*100)} %)</p></div>
+  <h3>Fidelización</h3><div class="figures three"><p><b>${evc(me.id,'sello')}</b>sellos puestos</p><p><b>${evc(me.id,'premio')}</b>premios</p><p><b>${evc(me.id,'cumple')}</b>regalos de cumpleaños</p></div>
   <h3>Socios atendidos por semana</h3><div class="bars">${weeks.map((w,i)=>`<div><b>${w}</b><i style="height:${w/max*90}px"></i><span>Sem. ${i+1}</span></div>`).join('')}</div>
   <h3>Últimos cobros</h3><ul class="plain">${p.log.map(l=>`<li><span>Marta García, ${l.at.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</span><b>${eur(l.a-l.d)}</b></li>`).join('')||'<li class="empty">Aquí aparecerán los cobros que hagas.</li>'}</ul>
   <p class="muted">Cifras de ejemplo, más lo que hagas en esta demostración.</p><button class="link" id="rst">Borrar los datos de la demostración</button>`;
-  $('#rst').onclick=()=>{coupons.length=0;avisos.length=0;Object.keys(EV).forEach(k=>delete EV[k]);saveC();saveA();store.set('ev',EV);toast('Demostración reiniciada');merchant()};
+  $('#rst').onclick=()=>{coupons.length=0;avisos.length=0;Object.keys(SL).forEach(k=>delete SL[k]);SL.arriate=6;Object.keys(SD).forEach(k=>delete SD[k]);FL.length=0;saveSL();saveFL();store.set('bday',null);Object.keys(EV).forEach(k=>delete EV[k]);saveC();saveA();store.set('ev',EV);toast('Demostración reiniciada');merchant()};
 }
 
 function route(){
@@ -502,12 +589,12 @@ view.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)to
 addEventListener('hashchange',route);route();
 // Datos reales: si Supabase responde se usan; si no, siguen los de ejemplo del propio archivo.
 (async()=>{try{
-  const [ng,of,ev,fa,gu,pe]=await Promise.all(['negocios?select=*&order=created_at','ofertas?select=*','eventos?select=*&order=date,time','farmacias?select=*','guardias?select=*','peliculas?select=*'].map(sbGet));
+  const [ng,of,ev,fa,gu,pe]=await Promise.all(['negocios?select=*&order=orden','ofertas?select=*','eventos?select=*&order=date,time','farmacias?select=*','guardias?select=*','peliculas?select=*'].map(sbGet));
   if(!ng.length) return;
   const sig=a=>JSON.stringify(a.map(({panel,stats,...r})=>r));
   const base=Object.fromEntries(BUSINESSES.map(b=>[b.id,b.stats]));
-  const nb=ng.map(n=>{const x=of.find(f=>f.negocio_id===n.id);return {id:n.id,name:n.name,cat:n.cat,kind:n.kind,img:n.img,discount:n.discount,about:n.about,days:n.days,hours:n.hours,
-    offer:x?{title:x.title,text:x.text,until:x.until,img:x.img}:null,stats:base[n.id]||[0,0,0]}});
+  const nb=ng.map(n=>{const x=of.find(f=>f.negocio_id===n.id);return {id:n.id,name:n.name,cat:n.cat,kind:n.kind,img:n.img,discount:n.discount,addr:n.addr,tags:n.tags,about:n.about,days:n.days,hours:n.hours,
+    sellos:n.sellos_n?{n:n.sellos_n,premio:n.sellos_premio||''}:null,cumple:n.cumple_regalo||null,offer:x?{title:x.title,text:x.text,until:x.until,img:x.img}:null,stats:base[n.id]||[0,0,0]}});
   const ne=ev.map(e=>({id:e.id,date:e.date,time:(e.time||'').slice(0,5),title:e.title,place:e.place,type:e.type,img:e.img,price:e.price,about:e.about}));
   const nf=pe.map(f=>({id:f.id,title:f.title,genre:f.genre,age:f.age,min:f.min,about:f.about,times:f.times}));
   let changed=false;
