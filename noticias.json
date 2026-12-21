@@ -1,5 +1,61 @@
 [
  {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "Dos horas más para el ocio y la hostelería nocturna en las fiestas navideñas",
+  "url": "https://marchenasecreta.com/dos-horas-mas-para-el-ocio-y-la-hosteleria-nocturna-en-las-fiestas-navidenas/",
+  "date": "2026-12-21T16:18:35.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "Monbus modifica los horarios de los autobuses entre Marchena y Sevilla durante Navidad",
+  "url": "https://www.diarioavanza.es/marchena/monbus-modifica-horarios-autobuses-entre-marchena-sevilla-navidad/20261221150148033030.html",
+  "date": "2026-12-21T14:01:48.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "'Arte y Compás' causa sensación en Ulea (Murcia) con su flamenco: este martes estarán en la 'Candela Marchenera'",
+  "url": "https://www.diarioavanza.es/marchena/arte-compas-causa-sensacion-ulea-murcia-flamenco-martes-estaran-candela-marchenera/20261221140757033012.html",
+  "date": "2026-12-21T13:07:57.000Z"
+ },
+ {
+  "source": "RTV Marchena",
+  "type": "video",
+  "title": "La Jefatura de Policía Local informa sobre los plantes de seguridad, tráfico y controles",
+  "url": "https://rtvmarchena.es/articulo/?entrada=-OaUC6H9WYY",
+  "date": "2026-12-21T12:00:00.000Z"
+ },
+ {
+  "source": "RTV Marchena",
+  "type": "video",
+  "title": "ARECIAR convoca una plaza de Técnico de Administración General (A1) de forma interina",
+  "url": "https://rtvmarchena.es/articulo/?entrada=XThNUS8EPGM",
+  "date": "2026-12-21T12:00:00.000Z"
+ },
+ {
+  "source": "RTV Marchena",
+  "type": "video",
+  "title": "El IES Isidro Arcenegui celebra los 50 años de sus instalaciones con todo su alumnado",
+  "url": "https://rtvmarchena.es/articulo/?entrada=-7XW23L-d54",
+  "date": "2026-12-21T12:00:00.000Z"
+ },
+ {
+  "source": "RTV Marchena",
+  "type": "video",
+  "title": "Artes y Compás traerá su Zambomba este martes a Marchena tras su éxito en Murcia",
+  "url": "https://rtvmarchena.es/articulo/?entrada=VpXe8M67l28",
+  "date": "2026-12-21T12:00:00.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "El autobús urbano de Marchena dejará de circular durante seis tardes y cuatro días completos esta Navidad: consúltalo aquí",
+  "url": "https://www.diarioavanza.es/marchena/autobus-urbano-marchena-dejara-circular-seis-tardes-cuatro-dias-completos-navidad-consultalo-aqui/20261221103100032971.html",
+  "date": "2026-12-21T09:31:00.000Z"
+ },
+ {
   "source": "Diario Avanza",
   "type": "noticia",
   "title": "La emoción de Fran Roncel ante su día grande como Rey Melchor en Marchena: \"Cada metro que ande la carroza me va a emocionar\"",
@@ -105,27 +161,6 @@
   "date": "2026-12-18T16:18:32.000Z"
  },
  {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "Las clarisas de Marchena celebran una exposición de dulces conventuales con degustación gratuita",
-  "url": "https://www.diarioavanza.es/marchena/clarisas-marchena-celebran-exposicion-dulces-conventuales-degustacion-gratuita/20261218170938032908.html",
-  "date": "2026-12-18T16:09:38.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "Marchena: Cuando Ciudad Jardín era todavía campo",
-  "url": "https://www.diarioavanza.es/marchena/marchena-cuando-ciudad-jardin-era-todavia-campo/20261218170617032906.html",
-  "date": "2026-12-18T16:06:17.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "Álvaro Cabeza, sobre el Premio ASCIL: \"Nunca imaginé que mi investigación sobre Marchena iba a trascender sus límites\"",
-  "url": "https://www.diarioavanza.es/marchena/alvaro-cabeza-premio-ascil-nunca-imagine-que-investigacion-marchena-iba-trascender-limites/20261218170145032903.html",
-  "date": "2026-12-18T16:01:45.000Z"
- },
- {
   "source": "Marchena Secreta",
   "type": "noticia",
   "title": "Las clarisas de Marchena celebran este domingo una exposición de dulces conventuales con degustación gratuita",
@@ -161,13 +196,6 @@
   "date": "2026-12-18T13:12:57.000Z"
  },
  {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "ACUPAMAR y Álvaro Cabeza Andrés recibieron los premios ASCIL en Sevilla",
-  "url": "https://marchenasecreta.com/acupamar-alvaro-cabeza-entrega-premios-ascil-2026/",
-  "date": "2026-12-18T13:09:25.000Z"
- },
- {
   "source": "RTV Marchena",
   "type": "video",
   "title": "Nueva campaña `Todos/as somos responsables´ para prevenir los riesgos del alcohol en menores",
@@ -177,36 +205,8 @@
  {
   "source": "RTV Marchena",
   "type": "video",
-  "title": "Marchena organiza un Campamento de Navidad gratuito para menores de 4 a 11 años",
-  "url": "https://rtvmarchena.es/articulo/?entrada=2xmiAw-Ptgg",
-  "date": "2026-12-18T12:00:00.000Z"
- },
- {
-  "source": "RTV Marchena",
-  "type": "video",
   "title": "Aparece fallecido el marchenero que desapareció el pasado mes de junio en Sevilla",
   "url": "https://rtvmarchena.es/articulo/?entrada=peny4l9gVOI",
-  "date": "2026-12-17T12:00:00.000Z"
- },
- {
-  "source": "RTV Marchena",
-  "type": "video",
-  "title": "Se aplaza por lluvias al domingo 27 la Miniferia Navideña de la Plaza del Padre Alvarado",
-  "url": "https://rtvmarchena.es/articulo/?entrada=6QfjFCks4p4",
-  "date": "2026-12-17T12:00:00.000Z"
- },
- {
-  "source": "RTV Marchena",
-  "type": "video",
-  "title": "El Isidro Arcenegui ofrece un curso gratuito de Repostería con titulación oficial y 15 plazas",
-  "url": "https://rtvmarchena.es/articulo/?entrada=HFLPNRK_x2E",
-  "date": "2026-12-17T12:00:00.000Z"
- },
- {
-  "source": "RTV Marchena",
-  "type": "video",
-  "title": "El PSOE abre un Plan de Participación Ciudadana para crear su proyecto 2027-2031",
-  "url": "https://rtvmarchena.es/articulo/?entrada=gdV6SXuuC9s",
   "date": "2026-12-17T12:00:00.000Z"
  }
 ]
