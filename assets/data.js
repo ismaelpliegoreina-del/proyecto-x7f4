@@ -119,6 +119,14 @@ const FLASH_SEED = [
   {biz:'fruteria', title:'Naranjas de la vega, 3 kilos', price:'3 €', hours:4},
   {biz:'pasteleria', title:'Pasteles del día, 2x1', price:'2x1', hours:1.5}
 ];
+// Banners de publicidad de los propios comercios (ejemplo). Formato grande (portada) y formato fino (franja).
+const BANNERS = [
+  {biz:'olivos', img:'pan', title:'Roscón de Reyes por encargo', sub:'Reserva antes del 30 de diciembre', cta:'Ver el horno', slot:'big'},
+  {biz:'optica', img:'optica', title:'Revisión de la vista gratis', sub:'Este mes, sin cita para socios', cta:'Ver la óptica', slot:'big'},
+  {biz:'gimnasio', img:'gimnasio', title:'Propósito de año nuevo', sub:'Matrícula gratis hasta el 15 de enero', cta:'Ver el gimnasio', slot:'big'},
+  {biz:'azahar', img:'flores', title:'Centros de mesa para Nochevieja', sub:'Encárgalos hasta el 29', cta:'Ver floristería', slot:'slim'},
+  {biz:'libreria', img:'libreria', title:'Libros para los Reyes Magos', sub:'Envoltorio de regalo incluido', cta:'Ver librería', slot:'slim'}
+];
 const EVENTS = [
   {id:'noche-flamenca', date:'2026-12-20', time:'23:30', title:'Noche flamenca de Navidad', place:'Patio de El Arriate', type:'Música', img:'guitar', price:'Entrada libre',
    about:'Cante y guitarra para cerrar el domingo. Evento de prueba para la demostración.'},

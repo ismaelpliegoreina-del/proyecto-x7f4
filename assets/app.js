@@ -122,6 +122,19 @@ const days=()=>Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getD
 const dayChips=()=>`<div class="chips">${days().map((d,i)=>`<button data-day="${i}" aria-pressed="${i===cineDay}">${i===0?'Hoy':i===1?'Mañana':cap(d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'}).replace('.','').replace(',',''))}</button>`).join('')}</div>`;
 const times=(f,d)=>sessions(f,d).map(s=>`<button class="time" data-say="Entrada reservada (simulada): ${f.title}, ${s.h}" ${s.past?'disabled':''}>${s.h}</button>`).join('');
 const bindDays=again=>view.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{cineDay=+b.dataset.day;again()});
+const bigAd=a=>`<a class="ad" href="#negocio/${a.biz}" data-ad="${a.biz}">${img(a.img,a.title)}<span class="adtag">Publicidad</span><div class="adtx"><small>${esc(bizName(a.biz))}</small><strong>${esc(a.title)}</strong><span>${esc(a.sub)}</span><b class="adcta">${esc(a.cta)}</b></div></a>`;
+const slimAd=a=>`<a class="adslim" href="#negocio/${a.biz}" data-ad="${a.biz}">${img(a.img,a.title)}<div><span class="adtag in">Publicidad</span><strong>${esc(a.title)}</strong><small>${esc(bizName(a.biz))}, ${esc(a.sub.toLowerCase())}</small></div></a>`;
+const adsBig=()=>{const l=BANNERS.filter(a=>a.slot==='big');return l.length?`<section class="adsec"><div class="adrail" id="adrail">${l.map(bigAd).join('')}</div>${l.length>1?`<div class="addots" id="addots">${l.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}</section>`:''};
+const adSlim=i=>{const l=BANNERS.filter(a=>a.slot==='slim');return l[i]?slimAd(l[i]):''};
+let adTimer=null;
+function startAds(){
+  clearInterval(adTimer);const r=document.getElementById('adrail');if(!r)return;
+  const dots=[...document.querySelectorAll('#addots i')],n=dots.length;let idx=0,hold=false;
+  r.addEventListener('scroll',()=>{idx=Math.round(r.scrollLeft/r.clientWidth);dots.forEach((x,i)=>x.classList.toggle('on',i===idx))},{passive:true});
+  ['pointerdown','touchstart','wheel'].forEach(ev=>r.addEventListener(ev,()=>{hold=true},{passive:true}));
+  if(n<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  adTimer=setInterval(()=>{if(hold||!r.isConnected){if(!r.isConnected)clearInterval(adTimer);return}r.scrollTo({left:((idx+1)%n)*r.clientWidth,behavior:'smooth'})},5000);
+}
 let news=[], newsFilter='Todo';
 const CHANNEL='https://www.youtube.com/channel/UCo4rlRz_8JA1amfv1qM7a4Q';
 const newsRow=n=>`<li><a class="news" href="${esc(n.url)}" target="_blank" rel="noopener"><strong>${esc(n.title)}</strong><span>${n.type==='video'?'▶ Vídeo, ':''}${esc(n.source)}, ${new Date(n.date).toLocaleDateString('es-ES',{day:'numeric',month:'long'})}</span></a></li>`;
@@ -140,17 +153,21 @@ hoy(){
   <div class="pad">
   ${todayEvents().length?`<section><div class="head"><h3>Hoy en Marchena</h3><a href="#agenda">Ver agenda</a></div><div class="${todayEvents().length>1?'rail':'stack'}">${todayEvents().map(todayCard).join('')}</div></section>`:''}
   ${flashAll().length?`<section class="flashsec"><div class="head"><h3><span class="dot" aria-hidden="true"></span>Última hora</h3><span class="muted">Solo por hoy</span></div><div class="rail">${flashAll().map(flashCard).join('')}</div></section>`:''}
+  ${adsBig()}
   ${guardPanel()}
   ${optin()&&avisos.length?`<section><div class="head"><h3>Avisos de tus comercios</h3></div><ul class="list">${avisos.slice(0,3).map(a=>`<li><a class="news" href="#negocio/${a.biz}"><strong>${esc(a.text)}</strong><span>${esc(bizName(a.biz))}, ${when(a.at)}</span></a></li>`).join('')}</ul></section>`:''}
   ${news.length?`<section><div class="head"><h3>Noticias</h3><a href="#noticias">Ver todas</a></div><ul class="list">${frontNews().map(newsRow).join('')}</ul></section>`:''}
+  ${adSlim(0)}
   <section><div class="head"><h3>Ofertas de la semana</h3><a href="#negocios">Ver negocios</a></div>
     <div class="rail">${BUSINESSES.filter(b=>b.offer).map(b=>`<a class="offer" href="#negocio/${b.id}">${img(b.offer.img,b.offer.title)}<strong>${b.offer.title}</strong><span>${b.name}</span></a>`).join('')}</div></section>
+  ${adSlim(1)}
   <section><div class="head"><h3>En el cine</h3><a href="#cine">Ver cartelera</a></div>
     <div class="rail">${FILMS.map(f=>`<a class="film" href="#peli/${f.id}">${poster(f)}<span>${sessions(f,d).filter(s=>!s.past).map(s=>s.h).join('  ')||'Hoy sin más sesiones'}</span></a>`).join('')}</div></section>
   <section><div class="head"><h3>Próximos planes</h3><a href="#agenda">Ver agenda</a></div><ul class="list">${EVENTS.slice(0,3).map(eventRow).join('')}</ul></section>
   <a class="promo" href="#tarjeta"><strong>Tu tarjeta de socio</strong><span>Descuento en ${BUSINESSES.length} comercios del pueblo</span></a>
   <p class="demo">Demostración. Negocios, ofertas y eventos son inventados.</p></div>`;
   view.querySelector('[data-search]').onclick=()=>{focusQ=true};
+  startAds();
 },
 noticias(){
   const sources=['Todo',...new Set(news.map(n=>n.source))];
