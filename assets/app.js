@@ -141,7 +141,7 @@ const CAT_ICON={
  'Alimentación':'<path d="M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6"/>',
  'Salud y belleza':'<path d="M12 20s-7.5-4.6-7.5-10.2A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 2.2C19.500 15.400 12 20 12 20z"/><path d="M12 10v5M9.500 12.500h5"/>',
  'Compras':'<path d="M5 8h14l-1 12H6zM9 8V6.500a3 3 0 0 1 6 0V8"/>',
- 'Servicios':'<path d="M14.700 6.300a4 4 0 0 0 5 5L11 20a2.100 2.100 0 0 1-3-3l8.500-8.500"/><path d="m14.700 6.300 2.300-2.300 3 3-2.300 2.300"/>'};
+ 'Servicios':'<path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.770-3.770a6 6 0 0 1-7.940 7.940l-6.910 6.910a2.120 2.120 0 0 1-3-3l6.910-6.910a6 6 0 0 1 7.940-7.940l-3.760 3.760z"/>'};
 const catIcon=c=>`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT_ICON[c]||''}</svg>`;
 const catCount=c=>BUSINESSES.filter(b=>b.cat===c).length;
 const catGrid=()=>`<div class="catgrid">${CATS.map(c=>`<button class="cattile" data-cat="${c}">${catIcon(c)}<strong>${c}</strong><small>${catCount(c)} ${catCount(c)===1?'comercio':'comercios'}</small></button>`).join('')}</div>`;
