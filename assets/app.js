@@ -143,7 +143,7 @@ const frontNews=()=>{const first=[...new Set(news.map(n=>n.source))].map(s=>news
 const videoLink=()=>`<a class="promo" href="${CHANNEL}" target="_blank" rel="noopener"><strong>▶ Vídeos de RTV Marchena</strong><span>Abrir su canal de YouTube</span></a>`;
 const top=(title,sub='')=>`<header class="top"><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`;
 
-let filter='Todo', query='', evType='Todo', focusQ=false;
+let filter='Todo', sub='Todas', query='', evType='Todo', focusQ=false;
 const chips=(list,cur,attr)=>`<div class="chips">${list.map(c=>`<button ${attr}="${c}" aria-pressed="${c===cur}">${c}</button>`).join('')}</div>`;
 
 const screens={
@@ -180,17 +180,21 @@ noticias(){
 negocios(){
   view.innerHTML=top('Comercios del pueblo','Compra cerca y enseña tu tarjeta')+`<div class="pad">
   <input type="search" id="q" placeholder="Buscar: pan, flores, una calle…" aria-label="Buscar comercios" value="${esc(query)}">
-  ${chips(['Todo','Abierto ahora','Con sellos','Comer y beber','Compras','Servicios'],filter,'data-f')}<p class="muted" id="rc" aria-live="polite"></p><ul class="list" id="res"></ul>
+  ${chips(['Todo','Abierto ahora','Con sellos','Comer y beber','Compras','Servicios'],filter,'data-f')}<div id="subs"></div><p class="muted" id="rc" aria-live="polite"></p><ul class="list" id="res"></ul>
   <a class="promo" href="#alta"><strong>¿Tienes un comercio?</strong><span>Apúntalo para salir aquí</span></a></div>`;
-  const hay=b=>norm([b.name,b.kind,b.about,b.addr,b.tags,b.offer&&b.offer.title,b.offer&&b.offer.text].filter(Boolean).join(' '));
+  const hay=b=>norm([b.name,b.kind,b.cat,b.sub,b.about,b.addr,b.tags,b.offer&&b.offer.title,b.offer&&b.offer.text].filter(Boolean).join(' '));
+  const hit=(h,w)=>h.includes(w)||(w.length>3&&/s$/.test(w)&&h.includes(w.replace(/(es|s)$/,'')))||(w.length>3&&/s$/.test(w)&&h.includes(w.slice(0,-1)));
   const paint=()=>{
-    const ws=norm(query).split(/\s+/).filter(Boolean);
-    const r=BUSINESSES.filter(b=>(filter==='Todo'||(filter==='Abierto ahora'?openState(b).open:filter==='Con sellos'?!!b.sellos:b.cat===filter))&&ws.every(w=>hay(b).includes(w)));
+    const ws=norm(query).split(/\s+/).filter(Boolean), subsList=SUBCATS[filter]||[];
+    if(!subsList.includes(sub)) sub='Todas';
+    $('#subs').innerHTML=subsList.length?chips(['Todas',...subsList],sub,'data-s'):'';
+    view.querySelectorAll('[data-s]').forEach(c=>c.onclick=()=>{sub=c.dataset.s;paint()});
+    const r=BUSINESSES.filter(b=>(filter==='Todo'||(filter==='Abierto ahora'?openState(b).open:filter==='Con sellos'?!!b.sellos:b.cat===filter))&&(sub==='Todas'||b.sub===sub)&&ws.every(w=>hit(hay(b),w)));
     $('#res').innerHTML=r.map(bizRow).join('')||'<li class="empty">Ningún comercio coincide. Prueba con otra palabra o pulsa Todo.</li>';
     $('#rc').textContent=r.length+(r.length===1?' comercio':' comercios');
   };
   $('#q').oninput=e=>{query=e.target.value;paint()};
-  view.querySelectorAll('[data-f]').forEach(c=>c.onclick=()=>{filter=c.dataset.f;view.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===c));paint()});
+  view.querySelectorAll('[data-f]').forEach(c=>c.onclick=()=>{filter=c.dataset.f;sub='Todas';view.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===c));paint()});
   paint();
   if(focusQ){focusQ=false;$('#q').focus()}
 },
@@ -726,7 +730,7 @@ addEventListener('hashchange',route);route();
   if(!ng.length) return;
   const sig=a=>JSON.stringify(a.map(({panel,stats,...r})=>r));
   const base=Object.fromEntries(BUSINESSES.map(b=>[b.id,b.stats]));
-  const nb=ng.map(n=>{const x=of.find(f=>f.negocio_id===n.id&&(!f.until||f.until>=today()));return {id:n.id,name:n.name,cat:n.cat,kind:n.kind,img:n.img,discount:n.discount,addr:n.addr,tags:n.tags,about:n.about,days:n.days,hours:n.hours,
+  const nb=ng.map(n=>{const x=of.find(f=>f.negocio_id===n.id&&(!f.until||f.until>=today()));return {id:n.id,name:n.name,cat:n.cat,sub:n.subcat||'',kind:n.kind,img:n.img,discount:n.discount,addr:n.addr,tags:n.tags,about:n.about,days:n.days,hours:n.hours,
     sellos:n.sellos_n?{n:n.sellos_n,premio:n.sellos_premio||''}:null,cumple:n.cumple_regalo||null,offer:x?{title:x.title,text:x.text,until:x.until,img:x.img}:null,stats:base[n.id]||[0,0,0]}});
   const ne=ev.map(e=>({id:e.id,date:e.date,time:(e.time||'').slice(0,5),title:e.title,place:e.place,type:e.type,img:e.img,price:e.price,about:e.about}));
   const nf=pe.map(f=>({id:f.id,title:f.title,genre:f.genre,age:f.age,min:f.min,about:f.about,times:f.times}));
