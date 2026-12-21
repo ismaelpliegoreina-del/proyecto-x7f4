@@ -128,3 +128,4 @@ grant execute on function public.enviar_solicitud(jsonb) to anon, authenticated;
 -- ver supabase/fase3.sql
 -- Fase 4 (escritura de comercios y cartelera): ver supabase/fase4.sql
 -- Fase 5 (subcategorías): ver supabase/fase5.sql
+-- Fase 6 (categorías planas): ver supabase/fase6.sql
