@@ -16,7 +16,7 @@ const BUSINESSES = [
    sellos:null, cumple:null,
    offer:{title:'10 % en regalos de Navidad', text:'En toda la tienda, salvo artículos ya rebajados.', until:'2027-01-05', img:'regalos'},
    stats:[21,560,97]},
-  {id:'olivos', name:'Horno Los Tres Olivos', cat:'Panaderías', kind:'Panadería y dulces', img:'pan', discount:5, addr:'C/ Virgen del Carmen, 12',
+  {id:'olivos', name:'Horno Los Tres Olivos', cat:'Panaderías y pastelerías', kind:'Panadería y dulces', img:'pan', discount:5, addr:'C/ Virgen del Carmen, 12',
    tags:'pan bollería mantecados dulces horno panadería panaderia bizcochos',
    about:'Pan de masa lenta, bollería del día y mantecados en temporada.',
    days:[0,1,2,3,4,5,6], hours:[[7,14.5]],
@@ -49,7 +49,7 @@ const BUSINESSES = [
    sellos:{n:8, premio:'Una tapa a elegir'}, cumple:null,
    offer:{title:'Tapa y caña a 2,50 €', text:'De martes a jueves hasta las 16:00.', until:'2026-12-31', img:'bar'},
    stats:[33,498,131]},
-  {id:'pasteleria', name:'Pastelería Dulce Alcazaba', cat:'Pastelerías', kind:'Pastelería y roscones', img:'pasteleria', discount:5, addr:'C/ Doctor Alejandro Arcenegui Avecilla, 14',
+  {id:'pasteleria', name:'Pastelería Dulce Alcazaba', cat:'Panaderías y pastelerías', kind:'Pastelería y roscones', img:'pasteleria', discount:5, addr:'C/ Doctor Alejandro Arcenegui Avecilla, 14',
    tags:'tartas pasteles roscón dulces bollería cumpleaños',
    about:'Tartas por encargo, pastas artesanas y los roscones de Reyes de cada año.',
    days:[0,2,3,4,5,6], hours:[[8.5,14],[17,20.5]],
@@ -149,7 +149,7 @@ const FLASH_SEED = [
 ];
 // Banners de publicidad de los propios comercios (ejemplo). Formato grande (portada) y formato fino (franja).
 // Categorías de los comercios (orden de los filtros)
-const CATS = ['Restaurantes y bares','Panaderías','Pastelerías','Alimentación','Salud y belleza','Compras','Servicios'];
+const CATS = ['Restaurantes y bares','Panaderías y pastelerías','Alimentación','Salud y belleza','Compras','Servicios'];
 const BANNERS = [
   {biz:'olivos', img:'pan', title:'Roscón de Reyes por encargo', sub:'Reserva antes del 30 de diciembre', cta:'Ver el horno', slot:'big'},
   {biz:'optica', img:'optica', title:'Revisión de la vista gratis', sub:'Este mes, sin cita para socios', cta:'Ver la óptica', slot:'big'},
