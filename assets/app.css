@@ -305,3 +305,17 @@ summary{list-style:none;display:flex;justify-content:space-between;align-items:c
 .adslim strong{font-size:16px;line-height:1.2}
 .adslim small{color:var(--gris);font-size:13px;margin-top:2px}
 .adtag.in{align-self:flex-start}
+
+/* Categorías con iconos */
+.catgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cattile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:0;background:#fff;border-radius:var(--r2);box-shadow:var(--sh1);padding:16px 14px;min-height:112px;color:var(--tinta);font:inherit;cursor:pointer;transition:transform .15s}
+.cattile:active{transform:scale(.97)}
+.cattile svg{color:var(--almagra);margin-bottom:6px}
+.cattile strong{font-size:16px;line-height:1.15}
+.cattile small{color:var(--gris);font-size:13px}
+.cattitle{display:flex;align-items:center;gap:10px;margin:2px 0 4px}
+.cattitle svg{color:var(--almagra)}
+.catrow{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 4px}
+.catrow::-webkit-scrollbar{display:none}
+.catrow a{flex:0 0 84px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--tinta);font-size:12px;line-height:1.15}
+.catrow a svg{box-sizing:content-box;padding:14px;border-radius:18px;background:#fff;box-shadow:var(--sh1);color:var(--almagra)}
