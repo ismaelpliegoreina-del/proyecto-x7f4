@@ -1,5 +1,26 @@
 [
  {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "La Banda Villa de Marchena llenará de música las calles con su pasacalles navideño este domingo",
+  "url": "https://marchenasecreta.com/la-banda-villa-de-marchena-llenara-de-musica-las-calles-con-su-pasacalles-navideno-este-domingo/",
+  "date": "2026-12-22T21:50:33.000Z"
+ },
+ {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "El flamenco y la Navidad se dan la mano en la Candela Marchenera de la plaza Alvarado",
+  "url": "https://marchenasecreta.com/el-flamenco-y-la-navidad-se-dan-la-mano-en-la-candela-marchenera-de-la-plaza-alvarado/",
+  "date": "2026-12-22T21:24:48.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "El Pali y el Conde de Marchena, un Viernes Santo entre 'Armaos'",
+  "url": "https://www.diarioavanza.es/marchena/pali-conde-marchena-viernes-santo-entre-armaos/20261222212955033155.html",
+  "date": "2026-12-22T20:29:55.000Z"
+ },
+ {
   "source": "Diario Avanza",
   "type": "noticia",
   "title": "El colegio 'Santa Isabel' de Marchena celebra la Navidad con un Belén Viviente inspirado en la oración de San Francisco de Asís",
@@ -133,20 +154,6 @@
   "date": "2026-12-21T23:42:08.000Z"
  },
  {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "La Ruta de Belenes invita a recorrer Marchena hasta el Día de Reyes",
-  "url": "https://marchenasecreta.com/ruta-de-belenes-marchena-navidad-2026/",
-  "date": "2026-12-21T23:22:15.000Z"
- },
- {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "El belén viviente de Santa Isabel llena de Navidad el colegio y celebra su última jornada este martes",
-  "url": "https://marchenasecreta.com/belen-viviente-santa-isabel-marchena-ultima-jornada-fotos-2026/",
-  "date": "2026-12-21T23:21:45.000Z"
- },
- {
   "source": "Diario Avanza",
   "type": "noticia",
   "title": "Monbus modifica los horarios de los autobuses entre Marchena y Sevilla durante Navidad",
@@ -201,12 +208,5 @@
   "title": "Marchena: El Taberna Andaluza FS roza la victoria ante uno de los aspirantes al ascenso y cierra el año en cuarta posición (1-1)",
   "url": "https://www.diarioavanza.es/marchena/marchena-taberna-andaluza-fs-roza-victoria-uno-aspirantes-ascenso-cierra-ano-cuarta-posicion-1-1/20261220170100032953.html",
   "date": "2026-12-20T16:01:00.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "La alcaldesa de Marchena anuncia medidas tras las quejas por el cierre de la estación de tren los fines de semana",
-  "url": "https://www.diarioavanza.es/marchena/alcaldesa-marchena-anuncia-medidas-quejas-cierre-estacion-tren-fines-semana/20261220112854032948.html",
-  "date": "2026-12-20T10:28:54.000Z"
  }
 ]
