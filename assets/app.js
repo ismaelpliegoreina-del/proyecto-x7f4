@@ -380,13 +380,13 @@ function merchant(){
     return;
   }
   const p=me.panel, cine=real&&me.tipo==='cine';
-  const TABS=real?(cine?[['cartelera','Cartelera']]:[['cobrar','Cobrar'],['ofertas','Ofertas'],['flash','Última hora'],['horario','Horario'],['fidel','Fidelización']]):[['cobrar','Cobrar'],['ofertas','Ofertas'],['flash','Última hora'],['fidel','Fidelización'],['avisos','Avisos'],['resumen','Resumen']];
+  const TABS=real?(cine?[['cartelera','Cartelera'],['copiloto','Copiloto']]:[['cobrar','Cobrar'],['ofertas','Ofertas'],['flash','Última hora'],['horario','Horario'],['fidel','Fidelización'],['copiloto','Copiloto']]):[['cobrar','Cobrar'],['ofertas','Ofertas'],['flash','Última hora'],['fidel','Fidelización'],['avisos','Avisos'],['resumen','Resumen'],['copiloto','Copiloto']];
   view.innerHTML=top(me.name,cine?'Cartelera del cine':`Descuento a socios: ${me.discount} %`)+`<div class="pad">
-  ${TABS.length>1?`<div class="tabs six">${TABS.map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===tab}">${v}</button>`).join('')}</div>`:''}
+  ${TABS.length>1?`<div class="tabs ${TABS.length<=2?'two':'six'}">${TABS.map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===tab}">${v}</button>`).join('')}</div>`:''}
   <div id="panel" class="stack"></div><button class="link" id="out">Salir de ${me.name}</button></div>`;
   view.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;merchant()});
   $('#out').onclick=()=>{if(real){sess=null;store.set('sess',null);real=false}me=null;merchant()};
-  const PAN=real?{cobrar,ofertas:rOfertas,flash:rFlash,horario:rHorario,fidel:fidelPanel,cartelera:rCartelera}:{cobrar,ofertas,flash:flashPanel,fidel:fidelPanel,avisos:avisosPanel,resumen};
+  const PAN=real?{cobrar,ofertas:rOfertas,flash:rFlash,horario:rHorario,fidel:fidelPanel,cartelera:rCartelera,copiloto:rCopiloto}:{cobrar,ofertas,flash:flashPanel,fidel:fidelPanel,avisos:avisosPanel,resumen,copiloto:rCopiloto};
   PAN[TABS.some(t=>t[0]===tab)?tab:TABS[0][0]]($('#panel'),p);
   if(real&&!cine)$('#panel').insertAdjacentHTML('afterend','<p class="muted">Avisos a socios y resumen llegarán cuando abramos el registro de socios.</p>');
 }
@@ -726,6 +726,130 @@ function rCartelera(el,_p,edit){
   },()=>failed(el,()=>rCartelera(el)));
 }
 function refreshFilms(){sbGet('peliculas?select=*').then(pe=>{FILMS.splice(0,FILMS.length,...pe.map(f=>({id:f.id,title:f.title,genre:f.genre,age:f.age,min:f.min,about:f.about,times:f.times})))}).catch(()=>{})}
+
+/* ===== Copiloto: escribe lo que quieres y lo prepara para que lo confirmes (sin IA, todo en el móvil) ===== */
+const COPTIPO={ultima_hora:'Última hora',oferta:'Oferta',horario:'Horario',fidelizacion:'Sellos y cumpleaños',pelicula:'Película',retirar:'Quitar'};
+async function copContexto(){
+  const cine=real&&me.tipo==='cine', d=new Date(), hs=me.hours||[];
+  const c={tipo:cine?'cine':'comercio',hoy:today(),ahora:Date.now(),dias:me.days||[],horas:hs,sellos:me.sellos||null,cumple:me.cumple||null,ofertas:[],flash:[],films:[],
+    cierreHoy:(me.days||[]).includes(d.getDay())&&hs.length?Math.min(Math.max(...hs.map(h=>h[1])),23.98):null};
+  try{
+    if(!real){const p=me.panel;c.ofertas=(p?p.offers:[]).map((o,i)=>({id:i,title:o.title}));c.flash=flashAll().filter(f=>f.biz===me.id).map(f=>({id:f.id,title:f.title}))}
+    else if(cine)c.films=await sbGet('peliculas?select=*&negocio_id=eq.cine&order=title');
+    else{const [o,f]=await Promise.all([rpc('mis_ofertas',{},true),rpc('mis_ultima_hora',{},true)]);c.ofertas=o.filter(x=>!x.until||x.until>=today()).map(x=>({id:x.id,title:x.title}));c.flash=(f.activas||[]).map(x=>({id:x.id,title:x.title}))}
+  }catch(e){if(e==='sin_sesion'){sess=null;store.set('sess',null);real=false;me=null;toast('Tu sesión ha caducado. Vuelve a entrar.');merchant();throw e}}
+  return c;
+}
+const finTxt=h=>{const v=+h;if(!(v>0))return '';return 'Termina a las '+hm(Date.now()+v*36e5)};
+function copFields(a){
+  const v=x=>esc(x==null?'':x);
+  if(a.tipo==='ultima_hora')return `<label>Qué ofreces<input data-f="t" maxlength="50" value="${v(a.titulo)}" placeholder="Bollería del día"></label>
+    <div class="two"><label>Precio o descuento<input data-f="p" maxlength="20" value="${v(a.precio)}" placeholder="-50 % o 2 €"></label><label>Horas que dura<input data-f="h" type="number" inputmode="decimal" min="0.25" max="14" step="0.25" value="${a.horas}"></label></div><small class="muted" data-f="fin">${finTxt(a.horas)}</small>`;
+  if(a.tipo==='oferta')return `<label>Título<input data-f="t" maxlength="80" value="${v(a.titulo)}" placeholder="2x1 en desayunos"></label>
+    <label>Condiciones<input data-f="d" maxlength="200" value="${v(a.detalle)}" placeholder="De lunes a viernes hasta las 11"></label>
+    <label>Válida hasta<input data-f="f" type="date" min="${today()}" value="${v(a.hasta)}"></label>`;
+  if(a.tipo==='horario'){const H=a.tramos||[];return `<div class="daychips">${[[1,'Lun'],[2,'Mar'],[3,'Mié'],[4,'Jue'],[5,'Vie'],[6,'Sáb'],[0,'Dom']].map(([n,l])=>`<label class="chk"><input type="checkbox" data-d="${n}" ${a.dias.includes(n)?'checked':''}><span>${l}</span></label>`).join('')}</div>
+    <div class="two"><label>Abre<input data-f="a1" type="time" value="${H[0]?toT(H[0][0]):''}"></label><label>Cierra<input data-f="z1" type="time" value="${H[0]?toT(H[0][1]):''}"></label></div>
+    <div class="two"><label>Abre (tarde)<input data-f="a2" type="time" value="${H[1]?toT(H[1][0]):''}"></label><label>Cierra (tarde)<input data-f="z2" type="time" value="${H[1]?toT(H[1][1]):''}"></label></div>`}
+  if(a.tipo==='fidelizacion'){const s=a.sellos===undefined?me.sellos:a.sellos,c=a.cumple===undefined?me.cumple:a.cumple;
+    return `<div class="two"><label>Sellos para el premio<input data-f="n" type="number" inputmode="numeric" min="3" max="20" value="${s?s.n:''}" placeholder="10"></label><label>Premio<input data-f="s" maxlength="60" value="${v(s&&s.premio)}" placeholder="Un café gratis"></label></div>
+    <label>Regalo de cumpleaños<input data-f="c" maxlength="60" value="${v(c)}" placeholder="Un café de regalo"></label><small class="muted">Deja los sellos vacíos para quitar la tarjeta, y el regalo vacío para quitarlo.</small>`}
+  if(a.tipo==='pelicula')return `<label>Título<input data-f="t" maxlength="60" value="${v(a.titulo)}"></label>
+    <div class="two"><label>Género<input data-f="g" maxlength="30" value="${v(a.genero)}" placeholder="Comedia"></label><label>Edad<input data-f="e" maxlength="30" value="${v(a.edad)}" placeholder="+12"></label></div>
+    <label>Duración en minutos<input data-f="m" inputmode="numeric" value="${a.min||''}" placeholder="105"></label>
+    <label>Sinopsis breve<textarea data-f="s" rows="2" maxlength="300">${v(a.sinopsis)}</textarea></label>
+    <p class="muted">Sesiones de la semana (horas separadas por comas)</p>
+    ${DAYS7.map(([n,l])=>`<label>${l}<input data-day="${n}" value="${v(((a.times||{})[n]||[]).join(', '))}" placeholder="18:00, 20:30"></label>`).join('')}`;
+  if(a.tipo==='retirar')return `<p>Quitar <strong>“${v(a.titulo)}”</strong> ${a.que==='pelicula'?'de la cartelera':a.que==='flash'?'de la última hora':'de tus ofertas'}.</p>`;
+  return '';
+}
+function copLeer(card,a){
+  const f=k=>{const i=card.querySelector(`[data-f="${k}"]`);return i?i.value.trim():''};
+  if(a.tipo==='ultima_hora')return {t:f('t'),p:f('p'),h:+f('h')};
+  if(a.tipo==='oferta')return {t:f('t'),d:f('d'),f:f('f')};
+  if(a.tipo==='horario'){const days=[...card.querySelectorAll('[data-d]:checked')].map(c=>+c.dataset.d),hours=[];
+    for(const k of ['1','2']){const x=f('a'+k),y=f('z'+k);if(!x&&!y)continue;const p=fromT(x),q=fromT(y);if(p===null||q===null||p>=q)return {error:'Revisa las horas de '+(k==='1'?'la mañana':'la tarde')};hours.push([p,q])}
+    if(days.length&&!hours.length)return {error:'Escribe al menos un horario'};
+    for(let i=1;i<hours.length;i++)if(hours[i][0]<hours[i-1][1])return {error:'La tarde empieza antes de que acabe la mañana'};
+    return {days,hours}}
+  if(a.tipo==='fidelizacion')return {n:f('n'),s:f('s'),c:f('c')};
+  if(a.tipo==='pelicula'){const times={};let bad=false;
+    card.querySelectorAll('[data-day]').forEach(i=>{const hs=i.value.split(/[\s,;]+/).filter(Boolean).map(x=>{const m=/^(\d{1,2})[:.](\d{2})$/.exec(x);return m&&+m[1]<24&&+m[2]<60?String(+m[1]).padStart(2,'0')+':'+m[2]:(bad=true,null)});if(hs.length)times[i.dataset.day]=hs});
+    if(bad)return {error:'Hay una hora mal escrita. Usa el formato 18:30'};
+    return {title:f('t'),genre:f('g'),age:f('e'),min:+f('m'),about:f('s'),times}}
+  return {};
+}
+// Guarda un borrador. Devuelve una promesa con true si se ha guardado.
+function copAplicar(card,a){
+  const x=copLeer(card,a);if(x.error){toast(x.error);return Promise.resolve(false)}
+  if(a.tipo==='ultima_hora'){
+    if(x.t.length<4){toast('Escribe qué ofreces (mínimo 4 letras)');return Promise.resolve(false)}
+    if(!x.p){toast('Escribe el precio o el descuento');return Promise.resolve(false)}
+    if(!(x.h>=0.17&&x.h<=14)){toast('Las horas deben estar entre 0,25 y 14');return Promise.resolve(false)}
+    const hasta=Date.now()+x.h*36e5;
+    if(!real){const p0=new Date().setHours(0,0,0,0);if(FL.filter(f=>f.biz===me.id&&f.at>=p0).length>=3){toast('Ya has publicado 3 hoy (demostración)');return Promise.resolve(false)}
+      FL.unshift({id:'u'+Date.now(),biz:me.id,title:x.t,price:x.p,until:hasta,at:Date.now()});saveFL();track(me.id,'flash');toast('Publicada (demostración)');return Promise.resolve(true)}
+    return act('publicar_ultima_hora',{p_title:x.t,p_price:x.p,p_hasta:new Date(hasta).toISOString()},'Publicada',id=>{SEED_FLASH.push({id,biz:me.id,title:x.t,price:x.p,until:hasta})})}
+  if(a.tipo==='oferta'){
+    if(x.t.length<4){toast('Escribe un título para la oferta');return Promise.resolve(false)}
+    if(!x.f){toast('Elige hasta cuándo vale');return Promise.resolve(false)}
+    if(!real){me.panel.offers.push({title:x.t,status:'Pendiente de revisión'});toast('Enviada para revisión (demostración)');return Promise.resolve(true)}
+    return act('proponer_oferta',{p_title:x.t,p_text:x.d,p_until:x.f},null,r=>toast(r&&r.estado==='publicada'?'Oferta publicada':'Enviada para revisión'))}
+  if(a.tipo==='horario'){
+    const set=()=>{me.days=x.days;me.hours=x.hours;const b=BUSINESSES.find(y=>y.id===me.id);if(b){b.days=x.days;b.hours=x.hours}};
+    if(!real){set();toast('Horario guardado (demostración)');return Promise.resolve(true)}
+    return act('guardar_horario',{p_days:x.days,p_hours:x.hours},'Horario guardado',set)}
+  if(a.tipo==='fidelizacion'){
+    const n=x.n?+x.n:null;
+    if(n!==null&&(!(n>=3&&n<=20)||!x.s)){toast(!x.s?'Escribe el premio de la tarjeta de sellos':'Los sellos van de 3 a 20');return Promise.resolve(false)}
+    const ns=n?{n,premio:x.s}:null,nc=x.c||null,set=()=>{me.sellos=ns;me.cumple=nc};
+    if(!real){set();toast('Guardado (demostración)');return Promise.resolve(true)}
+    return act('guardar_fidelizacion',{p_sellos_n:ns?ns.n:null,p_premio:ns?ns.premio:null,p_cumple:nc},'Guardado',set)}
+  if(a.tipo==='pelicula'){
+    if(x.title.length<2){toast('Escribe el título');return Promise.resolve(false)}
+    if(!(x.min>=20&&x.min<=400)){toast('Escribe la duración en minutos');return Promise.resolve(false)}
+    if(!Object.keys(x.times).length){toast('Añade al menos una sesión');return Promise.resolve(false)}
+    const o={title:x.title,genre:x.genre,age:x.age,min:x.min,about:x.about,times:x.times};if(a.id)o.id=a.id;
+    return act('guardar_pelicula',{p:o},'Película guardada',()=>refreshFilms())}
+  if(a.tipo==='retirar'){
+    if(!real){if(a.que==='oferta'){const i=me.panel.offers.findIndex(o=>o.title===a.titulo);if(i>=0)me.panel.offers.splice(i,1)}else{const i=FL.findIndex(f=>f.id===a.id);if(i>=0){FL.splice(i,1);saveFL()}else{const j=SEED_FLASH.findIndex(f=>f.id===a.id);if(j>=0)SEED_FLASH.splice(j,1)}}toast('Quitada (demostración)');return Promise.resolve(true)}
+    if(a.que==='oferta')return act('retirar_oferta',{p_id:a.id},'Oferta retirada');
+    if(a.que==='flash')return act('retirar_ultima_hora',{p_id:a.id},'Retirada',()=>{const i=SEED_FLASH.findIndex(f=>f.id===a.id);if(i>=0)SEED_FLASH.splice(i,1)});
+    return act('retirar_pelicula',{p_id:a.id},'Película retirada',()=>refreshFilms())}
+  return Promise.resolve(false);
+}
+const COPBTN={ultima_hora:'Publicar ahora',oferta:'Guardar oferta',horario:'Guardar horario',fidelizacion:'Guardar',pelicula:'Guardar película',retirar:'Quitar'};
+function rCopiloto(el){
+  const cine=real&&me.tipo==='cine', ex=COP.EJEMPLOS[cine?'cine':'comercio'];
+  el.innerHTML=`<p class="muted">Escríbeme lo que quieres cambiar, como se lo dirías a un empleado. Yo lo preparo y tú lo revisas antes de guardar. Funciona sin inteligencia artificial y lo que escribes no sale de tu móvil.</p>
+  <label>Qué quieres hacer<textarea id="ct" rows="4" maxlength="1500" placeholder="${esc(ex[0])}"></textarea></label>
+  <div class="cchips">${ex.map((e,i)=>`<button type="button" data-ex="${i}">${esc(e.length>44?e.slice(0,42)+'…':e)}</button>`).join('')}</div>
+  <button class="btn" id="cgo">Preparar cambios</button>
+  <div id="cres" class="stack" aria-live="polite"></div>`;
+  el.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{$('#ct').value=ex[+b.dataset.ex];$('#ct').focus()});
+  const AYUDA=cine?`<div class="draft"><strong>Qué puedo hacer</strong><p>Preparo la cartelera a partir de un texto: película, duración, edad, género y las sesiones de cada día. Puedes pegar varias películas, una por línea. También puedo quitar una película. Ejemplo:</p><p class="ejemplo">${esc(ex[0])}</p></div>`:`<div class="draft"><strong>Qué puedo hacer</strong><p>Última hora (“hoy me sobran 10 roscos, a 1 € hasta que cierre”), ofertas (“2x1 en cañas los jueves hasta el 31 de enero”), tu horario (“abrimos de lunes a sábado de 9 a 14 y de 17 a 20:30”), los sellos y el regalo de cumpleaños, y quitar ofertas o última hora. Puedes escribir varias cosas, una por línea.</p></div>`;
+  $('#cgo').onclick=async()=>{
+    const txt=$('#ct').value.trim();if(!txt){toast('Escribe qué quieres cambiar');$('#ct').focus();return}
+    $('#cgo').disabled=true;const out=$('#cres');
+    let c;try{c=await copContexto()}catch{return}
+    const r=COP.parse(txt,c);$('#cgo').disabled=false;
+    if(r.ayuda){out.innerHTML=AYUDA;return}
+    if(!r.acciones.length){out.innerHTML=`<div class="draft"><strong>No he sabido qué cambiar</strong>${r.dudas.map(d=>`<p class="dnote">${esc(d)}</p>`).join('')}<p class="muted">Prueba con una frase como estas, o escribe “ayuda”:</p><ul class="plain">${ex.map(e=>`<li><span>${esc(e)}</span></li>`).join('')}</ul></div>`;return}
+    out.innerHTML=`<p class="muted">${r.acciones.length===1?'He preparado 1 cambio.':'He preparado '+r.acciones.length+' cambios.'} Revísalo y guarda cada uno. Hasta que no lo guardes, no cambia nada.</p>`+
+      r.acciones.map((a,i)=>`<article class="draft" data-i="${i}"><div class="dh"><span class="dtag">${COPTIPO[a.tipo]}</span>${a.existe?'<span class="dtag soft">Ya está: se actualiza</span>':''}</div>${(a.notas||[]).map(n=>`<p class="dnote">${esc(n)}</p>`).join('')}${copFields(a)}<div class="acts"><button class="btn" data-ok>${COPBTN[a.tipo]}</button><button class="link" data-no>Descartar</button></div></article>`).join('')+
+      (r.dudas.length?`<div class="dnote">${r.dudas.map(esc).join('<br>')}</div>`:'')+
+      (r.acciones.length>1?'<button class="btn line" id="call">Guardar todo</button>':'');
+    const cards=[...out.querySelectorAll('.draft')];
+    const fin=(card,a)=>{card.classList.add('done');card.innerHTML=`<div class="dh"><span class="dtag ok">Hecho</span></div><p>${a.tipo==='retirar'?'Quitada':'Guardado'}: <strong>${esc(a.titulo||COPTIPO[a.tipo])}</strong></p>`;card._done=true};
+    cards.forEach(card=>{const a=r.acciones[+card.dataset.i];
+      const ft=card.querySelector('[data-f="h"]');if(ft)ft.oninput=()=>{card.querySelector('[data-f="fin"]').textContent=finTxt(ft.value)};
+      card._apply=()=>copAplicar(card,a).then(ok=>{if(ok)fin(card,a);return ok});
+      card.querySelector('[data-ok]').onclick=async e=>{const b=e.target;b.disabled=true;const ok=await card._apply();if(!ok&&b.isConnected)b.disabled=false};
+      card.querySelector('[data-no]').onclick=()=>card.remove()});
+    const all=$('#call');if(all)all.onclick=async()=>{all.disabled=true;let n=0,mal=0;for(const c2 of cards){if(c2._done||!c2.isConnected)continue;(await c2._apply())?n++:mal++}all.disabled=false;if(mal)toast(n+' guardados. Revisa los que faltan.');};
+    out.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  };
+}
 
 function route(){
   recogerSesion();

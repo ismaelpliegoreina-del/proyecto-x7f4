@@ -339,3 +339,15 @@ th,td{border-color:#EFE6D2}.plain li{border-color:#EFE6D2}
 input,select,textarea{border-color:#D9CFB8}
 time{background:#F7E9E4}
 @media(min-width:900px){body{background:#EFE8D8}}
+
+/* Copiloto */
+.cchips{display:flex;flex-wrap:wrap;gap:8px}
+.cchips button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:#fff;box-shadow:var(--sh1);font-size:13px;font-weight:700;color:var(--ink2);text-align:left}
+.draft{background:#fff;border-radius:var(--r2);box-shadow:var(--sh1);padding:16px;display:grid;gap:12px}
+.draft.done{background:#F1F5EA;box-shadow:none}
+.dh{display:flex;gap:8px;flex-wrap:wrap}
+.dtag{display:inline-block;background:var(--almagra);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:5px 12px}
+.dtag.soft{background:var(--crema);color:#6B4A00}.dtag.ok{background:var(--verde)}
+.dnote{background:#FBF1D9;color:#6B4A00;border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.35}
+.draft .acts{display:flex;gap:14px;align-items:center}.draft .acts .btn{flex:1}
+.draft .ejemplo{background:var(--fondo);border-radius:12px;padding:10px 12px;font-size:14px}
