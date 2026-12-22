@@ -319,3 +319,23 @@ summary{list-style:none;display:flex;justify-content:space-between;align-items:c
 .catrow::-webkit-scrollbar{display:none}
 .catrow a{flex:0 0 84px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--tinta);font-size:12px;line-height:1.15}
 .catrow a svg{box-sizing:content-box;padding:14px;border-radius:18px;background:#fff;box-shadow:var(--sh1);color:var(--almagra)}
+
+/* Paleta suave: crema, almagra en pequeño, olivo para lo "abierto" */
+:root{--almagra:#9B3A2C;--verde:#4F6B3E;--tinta:#2B2A28;--ink2:#47443E;--gris:#6B665C;--linea:#E7DDC8;--fondo:#FBF6EC;--crema:#F6EBD3;
+  --sh1:0 1px 2px rgba(70,50,20,.06),0 2px 10px rgba(70,50,20,.06);--sh2:0 2px 4px rgba(70,50,20,.07),0 14px 32px rgba(70,50,20,.15)}
+.hero{background:var(--fondo);color:var(--tinta)}
+.hero p{color:var(--gris);opacity:1}
+.hero h2{color:var(--almagra)}
+.wall{fill:#F0C46A}.wall .hole{fill:var(--fondo)}
+.hero .searchbar{background:#fff;box-shadow:var(--sh1)}
+.guard{background:linear-gradient(160deg,#5E7C49 0%,#3F5A32 100%)}
+.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(155,58,44,.2)}
+.btn.line{border-color:rgba(155,58,44,.3)}
+.open,.ok{color:#476337}
+.valid{background:#E6EEDC;color:#34502A}
+nav{background:rgba(251,246,236,.9);border-top-color:rgba(70,50,20,.08)}
+.tabs{background:#EFE6D2}.tabs button[aria-pressed=true],.tabs a[aria-current]{background:#fff}
+th,td{border-color:#EFE6D2}.plain li{border-color:#EFE6D2}
+input,select,textarea{border-color:#D9CFB8}
+time{background:#F7E9E4}
+@media(min-width:900px){body{background:#EFE8D8}}
