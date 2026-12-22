@@ -230,7 +230,7 @@ negocio(id){
   $('#maps').onclick=()=>track(b.id,'maps');
   const wam=$('#wam'),go=$('#wago');
   const link=()=>go.href='https://wa.me/?text='+encodeURIComponent(wam.value);
-  wam.value=`Hola, he visto vuestra ficha en Marchena Market${b.offer?' y quería preguntar por «'+b.offer.title+'»':''}.`;wam.oninput=link;link();
+  wam.value=`Hola, he visto vuestra ficha en Marchena 360${b.offer?' y quería preguntar por «'+b.offer.title+'»':''}.`;wam.oninput=link;link();
   go.onclick=()=>track(b.id,'wa');
   $('#wa').onclick=e=>{const h=$('#sheet').hidden=!$('#sheet').hidden;e.currentTarget.setAttribute('aria-expanded',!h);if(!h)wam.focus()};
   const gc=$('#getc');if(gc)gc.onclick=async()=>{gc.disabled=true;
@@ -276,7 +276,7 @@ tarjeta(){
   ensureGifts();
   const bd=BD(), mine=BUSINESSES.filter(b=>b.sellos&&(SL[b.id]||0)>0), nS=BUSINESSES.filter(b=>b.sellos).length;
   view.innerHTML=top('Tu tarjeta','Enséñala al pagar')+`<div class="pad">
-  <div class="member"><p>Marchena Market</p><div class="qr" role="img" aria-label="Código QR de socio">${qrSvg(CARD)}</div><strong>Marta García</strong><span>Socia n.º 00001 (ejemplo)</span></div>
+  <div class="member"><p>Marchena 360</p><div class="qr" role="img" aria-label="Código QR de socio">${qrSvg(CARD)}</div><strong>Marta García</strong><span>Socia n.º 00001 (ejemplo)</span></div>
   <div class="figures"><p><b>${eur(23.4)}</b>ahorrados este año</p><p><b>11</b>compras con la tarjeta</p></div>
   <section><h3>Tus cupones</h3>${coupons.length?`<div class="stack">${coupons.map(couponCard).join('')}</div>`:'<p class="muted">Aún no tienes cupones. Abre la ficha de un comercio con oferta y pulsa Conseguir cupón.</p>'}</section>
   <section><label class="check"><input type="checkbox" id="optin" ${optin()?'checked':''}> Recibir avisos de los comercios</label><p class="muted">Cada comercio puede enviarte como mucho 2 avisos por semana. Lo cambias cuando quieras.</p></section>
@@ -290,7 +290,7 @@ tarjeta(){
 alta(){
   const d=store.get('alta',{}), v=k=>esc(d[k]||'');
   const sel=(k,o)=>o.map(x=>`<option ${d[k]===x?'selected':''}>${x}</option>`).join('');
-  view.innerHTML=top('Apunta tu comercio','Solicitud para salir en Marchena Market')+`<div class="pad"><a class="back-link" href="#comercios">‹ Zona de comercios</a>
+  view.innerHTML=top('Apunta tu comercio','Solicitud para salir en Marchena 360')+`<div class="pad"><a class="back-link" href="#comercios">‹ Zona de comercios</a>
   <form id="f" class="stack" novalidate>
     <label>Nombre del negocio<input name="name" value="${v('name')}" autocomplete="organization"></label>
     <label>Tipo de negocio<select name="cat">${sel('cat',[...CATS,'Otro'])}</select></label>
@@ -353,7 +353,7 @@ function merchant(){
     if(sess){
       view.innerHTML=top('Zona de comercios','Entrando…')+'<div class="pad"><p class="muted">Comprobando tu comercio…</p></div>';
       rpc('mi_comercio',{},true).then(r=>{
-        if(!r){view.innerHTML=top('Zona de comercios','Sin comercio asociado')+`<div class="pad"><div class="valid warn"><strong>Este correo no tiene comercio</strong>Si tu comercio ya está en Marchena Market, dinos con qué correo quieres entrar y lo vinculamos.</div><button class="btn line" id="out2">Entrar con otro correo</button></div>`;
+        if(!r){view.innerHTML=top('Zona de comercios','Sin comercio asociado')+`<div class="pad"><div class="valid warn"><strong>Este correo no tiene comercio</strong>Si tu comercio ya está en Marchena 360, dinos con qué correo quieres entrar y lo vinculamos.</div><button class="btn line" id="out2">Entrar con otro correo</button></div>`;
           $('#out2').onclick=()=>{sess=null;store.set('sess',null);merchant()};return}
         me={id:r.id,name:r.name,discount:r.discount,tipo:r.tipo||'comercio',days:r.days||[],hours:r.hours||[],stats:[0,0,0],offer:null,sellos:r.sellos_n?{n:r.sellos_n,premio:r.sellos_premio||''}:null,cumple:r.cumple_regalo||null};mkPanel(me);real=true;tab=me.tipo==='cine'?'cartelera':'cobrar';merchant();
       },e=>{if(e==='sin_sesion'){sess=null;store.set('sess',null);return merchant()}
@@ -435,10 +435,10 @@ function altaEnviada(o){
 }
 function altaListo(o,tel,aviso){
   const line=(t,x)=>x&&String(x).trim()?`${t}: ${String(x).trim()}\n`:'';
-  const text='Solicitud para Marchena Market\n'+line('Negocio',o.name)+line('Tipo',o.cat)+line('Qué ofrece',o.about)+line('Dirección',o.addr)+line('Horario',o.hours)+line('Contacto',o.who)+line('Teléfono',tel)+line('Correo',o.mail)+line('Descuento a socios',o.disc==='Otro'?o.disc2:o.disc)+line('Oferta de lanzamiento',o.offer);
+  const text='Solicitud para Marchena 360\n'+line('Negocio',o.name)+line('Tipo',o.cat)+line('Qué ofrece',o.about)+line('Dirección',o.addr)+line('Horario',o.hours)+line('Contacto',o.who)+line('Teléfono',tel)+line('Correo',o.mail)+line('Descuento a socios',o.disc==='Otro'?o.disc2:o.disc)+line('Oferta de lanzamiento',o.offer);
   const enc=encodeURIComponent(text.trim());
   const send=CONTACTO.whatsapp?`<a class="btn" href="https://wa.me/${CONTACTO.whatsapp}?text=${enc}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`
-    :CONTACTO.email?`<a class="btn" href="mailto:${CONTACTO.email}?subject=${encodeURIComponent('Solicitud para Marchena Market')}&body=${enc}">Enviar por correo</a>`
+    :CONTACTO.email?`<a class="btn" href="mailto:${CONTACTO.email}?subject=${encodeURIComponent('Solicitud para Marchena 360')}&body=${enc}">Enviar por correo</a>`
     :`<button class="btn" id="share">Compartir solicitud</button>`;
   view.innerHTML=top('Solicitud preparada','Falta enviarla')+`<div class="pad"><a class="back-link" href="#alta" id="edit">‹ Editar los datos</a>
   <div class="valid ${aviso?'warn':''}"><strong>${aviso?'Falta un paso':'Casi está'}</strong>${aviso||'Envíala para que la revisemos.'}</div>
@@ -449,7 +449,7 @@ function altaListo(o,tel,aviso){
   <button class="link" id="again">Apuntar otro comercio</button></div>`;
   const copy=async()=>{try{await navigator.clipboard.writeText(text.trim());toast('Texto copiado')}catch{toast('No se pudo copiar. Selecciónalo y cópialo a mano.')}};
   $('#copy').onclick=copy;
-  const sh=$('#share');if(sh)sh.onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Solicitud para Marchena Market',text:text.trim()});else await copy()}catch{}};
+  const sh=$('#share');if(sh)sh.onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Solicitud para Marchena 360',text:text.trim()});else await copy()}catch{}};
   $('#edit').onclick=e=>{e.preventDefault();screens.alta()};
   $('#again').onclick=()=>{store.set('alta',{});screens.alta();toast('Formulario vacío')};
 }

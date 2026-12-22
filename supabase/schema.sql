@@ -1,4 +1,4 @@
--- Marchena Market: esquema fase 1 (catálogo público + solicitudes de alta).
+-- Marchena 360: esquema fase 1 (catálogo público + solicitudes de alta).
 -- Todas las tablas tienen RLS. El público solo lee lo publicado; escribe únicamente por funciones con validación.
 
 create table public.negocios (
