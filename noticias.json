@@ -2,6 +2,13 @@
  {
   "source": "Diario Avanza",
   "type": "noticia",
+  "title": "Cortes de tráfico en Marchena desde el lunes por obras en la ciclosenda: lugares y rutas alternativas",
+  "url": "https://www.diarioavanza.es/marchena/cortes-trafico-marchena-lunes-obras-ciclosenda-lugares-rutas-alternativas/20261224160405033253.html",
+  "date": "2026-12-24T15:04:05.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
   "title": "Marchena: La Luz de la Paz de Belén llega al colegio 'Santa Isabel' desde Tierra Santa",
   "url": "https://www.diarioavanza.es/marchena/marchena-luz-paz-belen-llega-colegio-santa-isabel-tierra-santa/20261224104839033247.html",
   "date": "2026-12-24T09:48:39.000Z"
@@ -201,12 +208,5 @@
   "title": "Una conductora supera siete veces el límite de alcohol tras sufrir un accidente en la carretera que une Carmona con Marchena",
   "url": "https://www.diarioavanza.es/marchena/conductora-supera-siete-veces-limite-alcohol-sufrir-accidente-carretera-que-une-carmona-marchena-puebla/20261222093308033065.html",
   "date": "2026-12-22T08:33:08.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "Monbus modifica los horarios de los autobuses entre Marchena y Sevilla durante Navidad",
-  "url": "https://www.diarioavanza.es/marchena/monbus-modifica-horarios-autobuses-entre-marchena-sevilla-navidad/20261221150148033030.html",
-  "date": "2026-12-21T14:01:48.000Z"
  }
 ]
