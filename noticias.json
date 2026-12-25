@@ -1,5 +1,12 @@
 [
  {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "La casa que más barato vendía en Marchena",
+  "url": "https://www.diarioavanza.es/marchena/casa-que-mas-barato-vendia-marchena/20261225111708033269.html",
+  "date": "2026-12-25T10:17:08.000Z"
+ },
+ {
   "source": "Marchena Secreta",
   "type": "noticia",
   "title": "El legado árabe del turrón de Navidad: de la cocina andalusí a nuestras mesas",
@@ -201,12 +208,5 @@
   "title": "Marchena homenajeará a Manuel Burguillos con un triangular el 3 de enero",
   "url": "https://www.diarioavanza.es/marchena/marchena-homenajeara-manuel-burguillos-triangular-3-enero/20261222105304033084.html",
   "date": "2026-12-22T09:53:04.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "Una conductora supera siete veces el límite de alcohol tras sufrir un accidente en la carretera que une Carmona con Marchena",
-  "url": "https://www.diarioavanza.es/marchena/conductora-supera-siete-veces-limite-alcohol-sufrir-accidente-carretera-que-une-carmona-marchena-puebla/20261222093308033065.html",
-  "date": "2026-12-22T08:33:08.000Z"
  }
 ]
