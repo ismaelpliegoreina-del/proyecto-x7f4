@@ -1,5 +1,47 @@
 [
  {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "¿Tiene el himno de España su origen en la música de Al-Ándalus?",
+  "url": "https://marchenasecreta.com/tiene-el-himno-de-espana-su-origen-en-la-musica-de-al-andalus/",
+  "date": "2026-12-29T00:07:04.000Z"
+ },
+ {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "Campanilleros de Andalucía: de los rosarios de la aurora a la Navidad de Marchena",
+  "url": "https://marchenasecreta.com/campanilleros-de-andalucia-de-los-rosarios-de-la-aurora-a-la-navidad-de-marchena/",
+  "date": "2026-12-28T23:02:33.000Z"
+ },
+ {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "Las plazas de toros que perdió Marchena: de la Plaza Ducal al coso de Santa María",
+  "url": "https://marchenasecreta.com/las-plazas-de-toros-que-perdio-marchena-de-la-plaza-ducal-al-coso-de-santa-maria/",
+  "date": "2026-12-28T22:53:52.000Z"
+ },
+ {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "Qué hacer en Marchena del 29 de diciembre al 3 de enero: precampanadas, Tardevieja y Heraldo Real",
+  "url": "https://marchenasecreta.com/que-hacer-en-marchena-del-29-de-diciembre-al-3-de-enero-precampanadas-tardevieja-y-heraldo-real/",
+  "date": "2026-12-28T22:34:34.000Z"
+ },
+ {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "La Sonrisa de Abril lleva su concierto solidario al Viso del Alcor el 9 de enero",
+  "url": "https://marchenasecreta.com/la-sonrisa-de-abril-lleva-su-concierto-solidario-al-viso-del-alcor-el-9-de-enero/",
+  "date": "2026-12-28T21:18:53.000Z"
+ },
+ {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "Más de 300 niños entregan sus cartas al Heraldo Real del Dulce Nombre de Marchena",
+  "url": "https://marchenasecreta.com/mas-de-300-ninos-entregan-sus-cartas-al-heraldo-real-del-dulce-nombre-de-marchena/",
+  "date": "2026-12-28T21:13:39.000Z"
+ },
+ {
   "source": "Diario Avanza",
   "type": "noticia",
   "title": "Más de 300 niños entregan sus cartas al Heraldo Real en la Hermandad del Dulce Nombre de Marchena",
@@ -12,6 +54,13 @@
   "title": "El Bar Cepo volverá a ser el epicentro de la tardevieja en Marchena con directos, campanadas ceperas y fuegos artificiales",
   "url": "https://www.diarioavanza.es/marchena/bar-cepo-marchena-volvera-ser-epicentro-tardevieja/20261228170327033404.html",
   "date": "2026-12-28T16:03:27.000Z"
+ },
+ {
+  "source": "RTV Marchena",
+  "type": "video",
+  "title": "La Hdad. de El Rocío de Marchena afronta con ilusión y trabajo su nueva etapa como Filial",
+  "url": "https://rtvmarchena.es/articulo/?entrada=l83kihlqDII",
+  "date": "2026-12-28T12:00:00.000Z"
  },
  {
   "source": "RTV Marchena",
@@ -159,54 +208,5 @@
   "title": "El Heraldo de la Agrupación Musical Dulce Nombre recorrerá Marchena el 2 de enero",
   "url": "https://rtvmarchena.es/articulo/?entrada=vTYyLba5I3s",
   "date": "2026-12-23T12:00:00.000Z"
- },
- {
-  "source": "RTV Marchena",
-  "type": "video",
-  "title": "Este domingo 27, Miniferia Navideña de la Plaza del Padre Alvarado",
-  "url": "https://rtvmarchena.es/articulo/?entrada=TnrlvC6QrjY",
-  "date": "2026-12-23T12:00:00.000Z"
- },
- {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "Qué hacer en Marchena del 23 al 27 de diciembre: toda la agenda de Navidad",
-  "url": "https://marchenasecreta.com/hoy-en-marchena-la-candela-marchenera-y-todos-los-planes-de-navidad-del-22-al-27-de-diciembre/",
-  "date": "2026-12-23T11:15:21.000Z"
- },
- {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "Villancicos y otras músicas populares de Marchena, dignos de proteger y estudiar",
-  "url": "https://marchenasecreta.com/villancicos-y-otras-musicas-populares-de-marchena-dignos-de-proteger-y-estudiar/",
-  "date": "2026-12-23T11:04:00.000Z"
- },
- {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "La desaparecida misa de los maitines de la navidad que comenzaba de noche y terminaba de día",
-  "url": "https://marchenasecreta.com/la-misa-el-sol-naciente-se-celebraba-cada-ano-en-san-juan-al-amanecer-del-dia-de-navidad/",
-  "date": "2026-12-23T10:59:44.000Z"
- },
- {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "La primera Escuela de Saetas de España abre en enero las inscripciones de su XXXVII curso en Marchena",
-  "url": "https://marchenasecreta.com/la-primera-escuela-de-saetas-de-espana-abre-en-enero-las-inscripciones-de-su-xxxvii-curso-en-marchena/",
-  "date": "2026-12-23T10:18:34.000Z"
- },
- {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "Veinte alumnos del IES Isidro de Arcenegui trabajan la autoestima y el compañerismo en Quirosfera",
-  "url": "https://marchenasecreta.com/veinte-alumnos-del-ies-isidro-de-arcenegui-trabajan-la-autoestima-y-el-companerismo-en-quirosfera/",
-  "date": "2026-12-23T09:27:01.000Z"
- },
- {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "La juventud cofrade de Marchena celebrará el 28 de diciembre su encuentro de San Juan Evangelista",
-  "url": "https://marchenasecreta.com/la-juventud-cofrade-de-marchena-celebrara-el-28-de-diciembre-su-encuentro-de-san-juan-evangelista/",
-  "date": "2026-12-23T09:25:48.000Z"
  }
 ]
