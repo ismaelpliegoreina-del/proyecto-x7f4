@@ -1,5 +1,19 @@
 [
  {
+  "source": "RTV Marchena",
+  "type": "video",
+  "title": "Pleno extraordinario municipal 29-12-2026",
+  "url": "https://rtvmarchena.es/articulo/?entrada=ERV5jOl8g5o",
+  "date": "2026-12-29T12:00:00.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "Marchena: Cinco aspirantes admitidos y uno excluido en el proceso para una plaza de aparejador-subinspector urbanístico",
+  "url": "https://www.diarioavanza.es/marchena/cinco-aspirantes-admitidos-uno-excluido-proceso-plaza-aparejador-marchena/20261229102406033421.html",
+  "date": "2026-12-29T09:24:06.000Z"
+ },
+ {
   "source": "Marchena Secreta",
   "type": "noticia",
   "title": "¿Tiene el himno de España su origen en la música de Al-Ándalus?",
@@ -175,13 +189,6 @@
   "date": "2026-12-23T16:55:10.000Z"
  },
  {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "Marchena: Cuando la avenida era de tierra y el aire olía a aceite",
-  "url": "https://www.diarioavanza.es/marchena/marchena-cuando-avenida-era-tierra-aire-olia-aceite/20261223174915033219.html",
-  "date": "2026-12-23T16:49:15.000Z"
- },
- {
   "source": "Marchena Secreta",
   "type": "noticia",
   "title": "El skatepark de Marchena toma forma: ya se dibujan las pistas junto al pabellón municipal",
@@ -200,13 +207,6 @@
   "type": "video",
   "title": "Fiesta de Navidad en Familia en la Casa Hermandad del Dulce Nombre el domingo 27",
   "url": "https://rtvmarchena.es/articulo/?entrada=1fL3eNRDN2k",
-  "date": "2026-12-23T12:00:00.000Z"
- },
- {
-  "source": "RTV Marchena",
-  "type": "video",
-  "title": "El Heraldo de la Agrupación Musical Dulce Nombre recorrerá Marchena el 2 de enero",
-  "url": "https://rtvmarchena.es/articulo/?entrada=vTYyLba5I3s",
   "date": "2026-12-23T12:00:00.000Z"
  }
 ]
