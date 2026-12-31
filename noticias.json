@@ -1,5 +1,47 @@
 [
  {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "Marchena convoca cinco plazas fijas en el Ayuntamiento para auxiliares administrativos, limpiadores y conductor de autobús",
+  "url": "https://www.diarioavanza.es/marchena/marchena-convoca-cinco-plazas-fijas-ayuntamiento-auxiliares-administrativos-limpiadores-conductor-autobus/20261231110434033557.html",
+  "date": "2026-12-31T10:04:34.000Z"
+ },
+ {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "Cuando el duque de Arcos negoció los impuestos de Marchena a cambio de soldados para Felipe IV",
+  "url": "https://marchenasecreta.com/cuando-el-duque-de-arcos-negocio-los-impuestos-de-marchena-a-cambio-de-soldados-para-felipe-iv/",
+  "date": "2026-12-31T09:55:35.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "La juventud cofrade de Marchena se reúne para celebrar la festividad de San Juan Evangelista",
+  "url": "https://www.diarioavanza.es/marchena/juventud-cofrade-marchena-reune-celebrar-festividad-san-juan-evangelista/20261231104052033548.html",
+  "date": "2026-12-31T09:40:52.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "Marchena: El Arco de la Rosa, cuando todavía no tenía escalones",
+  "url": "https://www.diarioavanza.es/marchena/marchena-arco-rosa-cuando-todavia-tenia-escalones/20261231103748033546.html",
+  "date": "2026-12-31T09:37:48.000Z"
+ },
+ {
+  "source": "Marchena Secreta",
+  "type": "noticia",
+  "title": "El hospital que perdió Marchena: cinco hospitales, una hermandad y el enigma del Cristo de la Misericordia",
+  "url": "https://marchenasecreta.com/el-hospital-que-perdio-marchena-cinco-hospitales-una-hermandad-y-el-enigma-del-cristo-de-la-misericordia/",
+  "date": "2026-12-31T09:17:42.000Z"
+ },
+ {
+  "source": "Diario Avanza",
+  "type": "noticia",
+  "title": "Che Siles Pareja compartirá el 28 de enero los detalles de 'El beso del agua' en la Biblioteca de Marchena",
+  "url": "https://www.diarioavanza.es/marchena/che-siles-pareja-compartira-28-enero-detalles-beso-agua-biblioteca-marchena/20261231092046033531.html",
+  "date": "2026-12-31T08:20:46.000Z"
+ },
+ {
   "source": "Marchena Secreta",
   "type": "noticia",
   "title": "El Ayuntamiento barroco que nunca se levantó y la huella de los Ruiz Florindo en Marchena",
@@ -147,25 +189,11 @@
   "date": "2026-12-28T21:18:53.000Z"
  },
  {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "Más de 300 niños entregan sus cartas al Heraldo Real del Dulce Nombre de Marchena",
-  "url": "https://marchenasecreta.com/mas-de-300-ninos-entregan-sus-cartas-al-heraldo-real-del-dulce-nombre-de-marchena/",
-  "date": "2026-12-28T21:13:39.000Z"
- },
- {
   "source": "Diario Avanza",
   "type": "noticia",
   "title": "Más de 300 niños entregan sus cartas al Heraldo Real en la Hermandad del Dulce Nombre de Marchena",
   "url": "https://www.diarioavanza.es/marchena/mas-300-ninos-entregan-cartas-heraldo-real-hermandad-dulce-nombre-marchena/20261228173153033411.html",
   "date": "2026-12-28T16:31:53.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "El Bar Cepo volverá a ser el epicentro de la tardevieja en Marchena con directos, campanadas ceperas y fuegos artificiales",
-  "url": "https://www.diarioavanza.es/marchena/bar-cepo-marchena-volvera-ser-epicentro-tardevieja/20261228170327033404.html",
-  "date": "2026-12-28T16:03:27.000Z"
  },
  {
   "source": "RTV Marchena",
@@ -180,33 +208,5 @@
   "title": "La Hdad. de El Rocío de Marchena afronta con ilusión y trabajo su nueva etapa como Filial",
   "url": "https://rtvmarchena.es/articulo/?entrada=l83kihlqDII",
   "date": "2026-12-28T12:00:00.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "La Marchena de antes a vista de pájaro",
-  "url": "https://www.diarioavanza.es/marchena/marchena-antes-vista-pajaro/20261228125243033378.html",
-  "date": "2026-12-28T11:52:43.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "La Plaza Ducal de Marchena antes de su reforma",
-  "url": "https://www.diarioavanza.es/marchena/plaza-ducal-marchena-antes-reforma/20261228104414033341.html",
-  "date": "2026-12-28T09:44:14.000Z"
- },
- {
-  "source": "Diario Avanza",
-  "type": "noticia",
-  "title": "Colchones, muebles, canapés y hasta un carrito de bebé: la alcaldesa de Marchena vuelve a denunciar el abandono de enseres",
-  "url": "https://www.diarioavanza.es/marchena/colchones-muebles-canapes-carrito-bebe-alcaldesa-marchena-vuelve-denunciar-abandono-enseres/20261228103345033335.html",
-  "date": "2026-12-28T09:33:45.000Z"
- },
- {
-  "source": "Marchena Secreta",
-  "type": "noticia",
-  "title": "El legado árabe del turrón de Navidad: de la cocina andalusí a nuestras mesas",
-  "url": "https://marchenasecreta.com/el-legado-arabe-del-turron-de-navidad-de-la-cocina-andalusi-a-nuestras-mesas/",
-  "date": "2026-12-24T15:59:00.000Z"
  }
 ]
